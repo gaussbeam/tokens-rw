@@ -11,10 +11,57 @@ import { resolveScopes } from './figma/scope-resolver';
 
 figma.showUI(__html__, { width: 400, height: 600 });
 
+function formatTokenValue(value: any, type: string): string {
+  if (type === 'color' && typeof value === 'object' && 'components' in value) {
+    const r = Math.round(value.components[0] * 255);
+    const g = Math.round(value.components[1] * 255);
+    const b = Math.round(value.components[2] * 255);
+    return 'rgb(' + r + ', ' + g + ', ' + b + ')';
+  }
+
+  if (typeof value === 'string' && value.startsWith('{')) {
+    return value;
+  }
+
+  return String(value);
+}
+
 interface ImportError {
   type: string;
   message: string;
   tokenPath?: string;
+}
+
+interface ImportResultToken {
+  name: string;
+  type: string;
+  value: string;
+  isNew: boolean;
+  isReference: boolean;
+  scopes: string[];
+}
+
+interface ImportResultCollection {
+  collectionName: string;
+  fileName: string;
+  tokens: ImportResultToken[];
+  stats: {
+    created: number;
+    updated: number;
+    totalDirect: number;
+    totalReference: number;
+  };
+}
+
+interface ImportResult {
+  collections: ImportResultCollection[];
+  summary: {
+    totalVariables: number;
+    totalCreated: number;
+    totalUpdated: number;
+    aliasesSet: number;
+  };
+  errors: ImportError[];
 }
 
 figma.ui.onmessage = async (msg) => {
@@ -62,6 +109,15 @@ figma.ui.onmessage = async (msg) => {
       // Pass 1: すべてのVariableを作成し、IDを収集
       console.log('\n=== Pass 1: Creating Variables and collecting IDs ===');
       let totalCreated = 0;
+      const resultCollections: ImportResultCollection[] = [];
+
+      // ファイル名マップを作成
+      const fileNameMap = new Map<string, string>();
+      for (let i = 0; i < files.length; i++) {
+        if (i < tokenFiles.length) {
+          fileNameMap.set(tokenFiles[i].collectionName, files[i].name);
+        }
+      }
 
       for (const tokenFile of tokenFiles) {
         console.log(`\nProcessing: ${tokenFile.collectionName}`);
@@ -83,6 +139,7 @@ figma.ui.onmessage = async (msg) => {
 
         let scopeStats = { noScopes: 0, withScopes: 0 };
         let updateStats = { created: 0, updated: 0 };
+        const resultTokens: ImportResultToken[] = [];
 
         for (const token of tokenFile.tokens) {
           try {
@@ -114,6 +171,16 @@ figma.ui.onmessage = async (msg) => {
             registry.set(tokenFile.collectionName, token.name, variable.id);
             totalCreated++;
 
+            // 結果を収集
+            resultTokens.push({
+              name: token.name,
+              type: token.type,
+              value: formatTokenValue(token.value, token.type),
+              isNew: result.isNew,
+              isReference: token.isReference,
+              scopes: scopes
+            });
+
           } catch (error) {
             const errorMessage = error instanceof Error ? error.message : String(error);
             const errorStack = error instanceof Error ? error.stack : '';
@@ -134,6 +201,22 @@ figma.ui.onmessage = async (msg) => {
         console.log(`  ✓ Processed ${tokenFile.tokens.length} variables (${updateStats.created} created, ${updateStats.updated} updated)`);
         console.log(`  ✓ Values: ${directCount} direct, ${refCount} references`);
         console.log(`  ✓ Scopes: ${scopeStats.withScopes} with scopes, ${scopeStats.noScopes} restricted`);
+
+        // コレクションの結果を収集
+        const fileName = fileNameMap.get(tokenFile.collectionName);
+        if (fileName) {
+          resultCollections.push({
+            collectionName: tokenFile.collectionName,
+            fileName: fileName,
+            tokens: resultTokens,
+            stats: {
+              created: updateStats.created,
+              updated: updateStats.updated,
+              totalDirect: directCount,
+              totalReference: refCount
+            }
+          });
+        }
       }
 
       // Pass 2: Aliasを設定
@@ -213,14 +296,26 @@ figma.ui.onmessage = async (msg) => {
       console.log(`Aliases set: ${aliasCount}`);
       console.log(`Errors: ${errors.length}`);
 
-      if (errors.length > 0) {
-        console.error('\nErrors:', errors);
-        figma.notify(`⚠️ ${totalCreated}個のVariablesを作成（${errors.length}個のエラー）`);
-      } else {
-        figma.notify(`✅ ${totalCreated}個のVariablesを作成しました`);
-      }
+      // 統計を計算
+      const totalUpdated = resultCollections.reduce((sum, col) => sum + col.stats.updated, 0);
+      const totalNewlyCreated = resultCollections.reduce((sum, col) => sum + col.stats.created, 0);
 
-      figma.closePlugin();
+      // 結果をUIに送信
+      const importResult: ImportResult = {
+        collections: resultCollections,
+        summary: {
+          totalVariables: totalCreated,
+          totalCreated: totalNewlyCreated,
+          totalUpdated: totalUpdated,
+          aliasesSet: aliasCount
+        },
+        errors: errors
+      };
+
+      figma.ui.postMessage({
+        type: 'import-complete',
+        result: importResult
+      });
 
     } catch (error) {
       console.error('Error:', error);

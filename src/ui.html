@@ -89,20 +89,166 @@
     #cancel-btn:hover {
       background: #e0e0e0;
     }
+
+    /* 結果表示画面 */
+    #result-screen {
+      display: none;
+    }
+
+    .summary {
+      background: #f5f5f5;
+      padding: 12px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 0;
+      font-size: 13px;
+    }
+
+    .summary-item .label {
+      color: #666;
+    }
+
+    .summary-item .value {
+      font-weight: 600;
+      color: #0066FF;
+    }
+
+    /* コレクション */
+    .collection {
+      margin-bottom: 16px;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .collection-header {
+      background: #f9f9f9;
+      padding: 12px;
+      font-weight: 600;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 13px;
+    }
+
+    .collection-file {
+      font-size: 11px;
+      color: #666;
+      font-weight: normal;
+      margin-left: 8px;
+    }
+
+    .collection-stats {
+      font-size: 11px;
+      color: #666;
+      font-weight: normal;
+      margin-left: 8px;
+    }
+
+    /* トークンリスト */
+    .token-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .token-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid #f0f0f0;
+      font-size: 12px;
+    }
+
+    .token-item:last-child {
+      border-bottom: none;
+    }
+
+    .token-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    .token-badge.new {
+      background: #e3f2fd;
+      color: #1976d2;
+    }
+
+    .token-badge.updated {
+      background: #fff3e0;
+      color: #f57c00;
+    }
+
+    .token-name {
+      flex: 1;
+      font-family: 'Monaco', 'Menlo', monospace;
+      margin-right: 8px;
+      font-size: 11px;
+    }
+
+    .token-value {
+      color: #666;
+      font-size: 11px;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
-  <h2>W3C Token Importer</h2>
-  <p>W3C DTCG形式のJSONファイルを選択してください</p>
+  <!-- インポート画面 -->
+  <div id="import-screen">
+    <h2>W3C Token Importer</h2>
+    <p>W3C DTCG形式のJSONファイルを選択してください</p>
 
-  <div class="file-input-wrapper">
-    <input type="file" id="file-input" accept=".json" multiple />
+    <div class="file-input-wrapper">
+      <input type="file" id="file-input" accept=".json" multiple />
+    </div>
+
+    <div id="file-list" class="file-list"></div>
+
+    <button id="import-btn" disabled>Variablesをインポート</button>
+    <button id="cancel-btn">キャンセル</button>
   </div>
 
-  <div id="file-list" class="file-list"></div>
+  <!-- 結果表示画面 -->
+  <div id="result-screen" style="display: none;">
+    <h2>インポート結果</h2>
 
-  <button id="import-btn" disabled>Variablesをインポート</button>
-  <button id="cancel-btn">キャンセル</button>
+    <!-- サマリー -->
+    <div class="summary">
+      <div class="summary-item">
+        <span class="label">合計:</span>
+        <span id="total-variables" class="value">0</span>
+      </div>
+      <div class="summary-item">
+        <span class="label">新規作成:</span>
+        <span id="total-created" class="value">0</span>
+      </div>
+      <div class="summary-item">
+        <span class="label">更新:</span>
+        <span id="total-updated" class="value">0</span>
+      </div>
+      <div class="summary-item">
+        <span class="label">Alias設定:</span>
+        <span id="aliases-set" class="value">0</span>
+      </div>
+    </div>
+
+    <!-- コレクション詳細 -->
+    <div id="collections-container"></div>
+
+    <!-- 閉じるボタン -->
+    <button id="close-btn">閉じる</button>
+  </div>
 
   <script>
     let loadedFiles = [];
@@ -160,6 +306,95 @@
     };
 
     document.getElementById('cancel-btn').onclick = () => {
+      parent.postMessage({
+        pluginMessage: { type: 'cancel' }
+      }, '*');
+    };
+
+    // メッセージ受信
+    window.addEventListener('message', (event) => {
+      const msg = event.data.pluginMessage;
+
+      if (msg.type === 'import-complete') {
+        showResultScreen(msg.result);
+      }
+    });
+
+    function showResultScreen(result) {
+      // 画面切り替え
+      document.getElementById('import-screen').style.display = 'none';
+      document.getElementById('result-screen').style.display = 'block';
+
+      // サマリー表示
+      document.getElementById('total-variables').textContent = result.summary.totalVariables;
+      document.getElementById('total-created').textContent = result.summary.totalCreated;
+      document.getElementById('total-updated').textContent = result.summary.totalUpdated;
+      document.getElementById('aliases-set').textContent = result.summary.aliasesSet;
+
+      // コレクション詳細表示
+      const container = document.getElementById('collections-container');
+      container.innerHTML = '';
+
+      for (const collection of result.collections) {
+        const collectionEl = createCollectionElement(collection);
+        container.appendChild(collectionEl);
+      }
+    }
+
+    function createCollectionElement(collection) {
+      const div = document.createElement('div');
+      div.className = 'collection';
+
+      // ヘッダー
+      const header = document.createElement('div');
+      header.className = 'collection-header';
+      header.innerHTML = collection.collectionName +
+        '<span class="collection-file">(' + collection.fileName + ')</span>' +
+        '<span class="collection-stats">' +
+        collection.stats.created + '作成, ' + collection.stats.updated + '更新' +
+        '</span>';
+      div.appendChild(header);
+
+      // トークンリスト
+      const tokenList = document.createElement('div');
+      tokenList.className = 'token-list';
+
+      for (const token of collection.tokens) {
+        const tokenEl = createTokenElement(token);
+        tokenList.appendChild(tokenEl);
+      }
+
+      div.appendChild(tokenList);
+      return div;
+    }
+
+    function createTokenElement(token) {
+      const div = document.createElement('div');
+      div.className = 'token-item';
+
+      // バッジ
+      const badge = document.createElement('span');
+      badge.className = 'token-badge ' + (token.isNew ? 'new' : 'updated');
+      badge.textContent = token.isNew ? 'NEW' : 'UPD';
+      div.appendChild(badge);
+
+      // トークン名
+      const name = document.createElement('span');
+      name.className = 'token-name';
+      name.textContent = token.name;
+      div.appendChild(name);
+
+      // 値表示
+      const value = document.createElement('span');
+      value.className = 'token-value';
+      value.textContent = token.value;
+      div.appendChild(value);
+
+      return div;
+    }
+
+    // 閉じるボタン
+    document.getElementById('close-btn').onclick = () => {
       parent.postMessage({
         pluginMessage: { type: 'cancel' }
       }, '*');
