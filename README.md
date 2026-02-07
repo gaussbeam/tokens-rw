@@ -7,6 +7,7 @@ W3C DTCG (Design Tokens Community Group) 形式のデザイントークンをFig
 - ✅ W3C DTCG形式のJSONファイルを読み込み
 - ✅ Figma Variablesとして自動登録
 - ✅ **トークン間の参照関係を維持**（Alias機能）
+- ✅ **スコープの自動設定**（用途に応じた表示制御）
 - ✅ 複数ファイルのインポート対応
 - ✅ 階層構造の自動認識（スラッシュ区切り）
 - ✅ エラーハンドリング
@@ -19,6 +20,36 @@ W3C DTCG (Design Tokens Community Group) 形式のデザイントークンをFig
 | `float`/`number` | `FLOAT`           |
 | `string`       | `STRING`            |
 | `boolean`      | `BOOLEAN`           |
+
+## 🎯 スコープの自動設定
+
+変数の用途に応じて、Figma UIでの表示を自動的に制御します。
+
+### Primitive Collection の制限
+
+Collection名に **"primitive"** を含む場合、すべてのスコープがOFFになり、Figma UIで直接選択できなくなります。Semanticトークン経由での使用を強制します。
+
+### Semantic変数の自動スコープ設定
+
+変数名に特定の文字列が含まれる場合、適切なスコープのみが有効化されます：
+
+| 変数名に含まれる文字列 | 有効になるスコープ | 使用例 |
+|---------------------|-----------------|-------|
+| `border` | Stroke (Color, Float) | `color/tint/border` |
+| `stroke` | Stroke Color | `color/neutral/stroke` |
+| `fill`, `background`, `bg`, `surface` | All Fills | `color/neutral/surface` |
+| `shadow` | Effect (Color, Float) | `color/shadow` |
+| `radius`, `corner` | Corner Radius | `size/radius/small` |
+| `width`, `height`, `size` | Width & Height | `size/width/md` |
+| `gap`, `spacing` | Gap | `spacing/gap/sm` |
+| `opacity`, `alpha` | Opacity | `opacity/default` |
+| `content` | Text Fill | `color/neutral/content` |
+
+**デフォルト動作**: 上記のどのパターンにも一致しない場合、すべてのスコープが有効になります（ALL_SCOPES）。
+
+### 実装の拡張性
+
+現在の実装はハードコードされていますが、内部構造は将来的に設定ファイルやUIでの設定に対応できるよう設計されています。
 
 ## 🚀 使い方
 
@@ -122,6 +153,7 @@ token_io/
 │       ├── variable-creator.ts      # Variable作成
 │       ├── variable-id-registry.ts  # IDマッピング
 │       ├── alias-resolver.ts        # Alias解決
+│       ├── scope-resolver.ts        # Scope解決
 │       └── color-converter.ts       # 色値変換
 ├── dist/                  # ビルド出力
 └── tokens/                # トークンファイル

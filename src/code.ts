@@ -7,6 +7,7 @@ import { createOrGetCollection } from './figma/collection-creator';
 import { createVariableFromToken } from './figma/variable-creator';
 import { VariableIdRegistry } from './figma/variable-id-registry';
 import { resolveAlias } from './figma/alias-resolver';
+import { resolveScopes } from './figma/scope-resolver';
 
 figma.showUI(__html__, { width: 400, height: 600 });
 
@@ -80,9 +81,25 @@ figma.ui.onmessage = async (msg) => {
         // すべてのVariableを作成
         console.log(`  Creating ${tokenFile.tokens.length} variables...`);
 
+        let scopeStats = { noScopes: 0, withScopes: 0 };
+
         for (const token of tokenFile.tokens) {
           try {
             const variable = createVariableFromToken(token, collection, modeId);
+
+            // スコープ設定
+            const scopes = resolveScopes(
+              tokenFile.collectionName,
+              token.name,
+              token.type
+            );
+            variable.scopes = scopes;
+
+            if (scopes.length === 0) {
+              scopeStats.noScopes++;
+            } else {
+              scopeStats.withScopes++;
+            }
 
             // Variable IDを登録
             registry.set(tokenFile.collectionName, token.name, variable.id);
@@ -101,6 +118,7 @@ figma.ui.onmessage = async (msg) => {
         const directCount = tokenFile.tokens.filter(t => !t.isReference).length;
         const refCount = tokenFile.tokens.filter(t => t.isReference).length;
         console.log(`  ✓ Created ${tokenFile.tokens.length} variables (${directCount} direct, ${refCount} references)`);
+        console.log(`  ✓ Scopes: ${scopeStats.withScopes} with scopes, ${scopeStats.noScopes} restricted`);
       }
 
       // Pass 2: Aliasを設定
