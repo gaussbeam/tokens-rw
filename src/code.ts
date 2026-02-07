@@ -26,6 +26,36 @@ function formatTokenValue(value: any, type: string): string {
   return String(value);
 }
 
+function resolveReferenceValue(reference: string, tokenFiles: TokenFile[]): string | undefined {
+  if (typeof reference !== 'string' || !reference.startsWith('{')) {
+    return undefined;
+  }
+
+  const refPath = reference.slice(1, -1);
+  const parts = refPath.split('.');
+
+  if (parts.length < 2) {
+    return undefined;
+  }
+
+  const collectionName = parts[0];
+  const tokenName = parts.slice(1).join('.');
+
+  for (const tokenFile of tokenFiles) {
+    if (tokenFile.collectionName === collectionName) {
+      const targetToken = tokenFile.tokens.find(function(t) {
+        return t.name === tokenName;
+      });
+
+      if (targetToken && !targetToken.isReference && targetToken.type === 'color') {
+        return formatTokenValue(targetToken.value, targetToken.type);
+      }
+    }
+  }
+
+  return undefined;
+}
+
 interface ImportError {
   type: string;
   message: string;
@@ -173,10 +203,17 @@ figma.ui.onmessage = async (msg) => {
             totalCreated++;
 
             // 結果を収集
+            let resolvedValue;
+            if (token.isReference && token.type === 'color') {
+              // Alias参照の場合、参照先の値を解決
+              resolvedValue = resolveReferenceValue(token.value, tokenFiles);
+            }
+
             resultTokens.push({
               name: token.name,
               type: token.type,
               value: formatTokenValue(token.value, token.type),
+              resolvedValue: resolvedValue,
               isNew: result.isNew,
               isReference: token.isReference,
               scopes: scopes
@@ -289,38 +326,6 @@ figma.ui.onmessage = async (msg) => {
         }
 
         console.log(`  ✓ Set ${aliasCount} aliases`);
-      }
-
-      // Pass 3: Alias参照の実際の色を取得
-      console.log('\n=== Pass 3: Resolving alias colors ===');
-      for (const collection of resultCollections) {
-        for (const token of collection.tokens) {
-          if (token.isReference && token.type === 'color') {
-            const variableId = registry.get(collection.collectionName, token.name);
-            if (variableId) {
-              try {
-                const variable = await figma.variables.getVariableByIdAsync(variableId);
-                if (variable) {
-                  const varCollection = await figma.variables.getVariableCollectionByIdAsync(
-                    variable.variableCollectionId
-                  );
-                  if (varCollection) {
-                    const modeId = varCollection.modes[0].modeId;
-                    const value = variable.valuesByMode[modeId];
-                    if (value && typeof value === 'object' && 'r' in value) {
-                      const r = Math.round(value.r * 255);
-                      const g = Math.round(value.g * 255);
-                      const b = Math.round(value.b * 255);
-                      token.resolvedValue = 'rgb(' + r + ', ' + g + ', ' + b + ')';
-                    }
-                  }
-                }
-              } catch (error) {
-                console.error(`  Failed to resolve color for ${token.name}:`, error);
-              }
-            }
-          }
-        }
       }
 
       // 結果表示
