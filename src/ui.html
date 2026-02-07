@@ -206,6 +206,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-direction: row-reverse;
     }
 
     .color-swatch {
@@ -402,13 +403,19 @@
       const value = document.createElement('span');
       value.className = 'token-value';
 
-      if (token.type === 'color' && token.value.startsWith('rgb(')) {
+      // カラートークンでスウォッチを表示する条件
+      const showSwatch = token.type === 'color' && (
+        token.value.startsWith('rgb(') ||
+        (token.resolvedValue && token.resolvedValue.startsWith('rgb('))
+      );
+
+      if (showSwatch) {
         // カラースウォッチ付き表示
         value.classList.add('color');
 
         const swatch = document.createElement('span');
         swatch.className = 'color-swatch';
-        swatch.style.background = token.value;
+        swatch.style.background = token.resolvedValue || token.value;
         value.appendChild(swatch);
 
         const text = document.createElement('span');
