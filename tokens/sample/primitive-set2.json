@@ -1,0 +1,95 @@
+{
+  "sample-primitive": {
+    "$description": "Collection: sample-primitive (Set 2 - Updated colors)",
+    "red/100": {
+      "$description": "Deep red - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9, 0.2, 0.1],
+        "alpha": 1
+      }
+    },
+    "red/50": {
+      "$description": "Light red - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0.6, 0.6],
+        "alpha": 1
+      }
+    },
+    "blue/100": {
+      "$description": "Deep blue - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.2, 0.3, 0.9],
+        "alpha": 1
+      }
+    },
+    "blue/50": {
+      "$description": "Light blue - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6, 0.75, 1],
+        "alpha": 1
+      }
+    },
+    "green/100": {
+      "$description": "Deep green - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.15, 0.7, 0.25],
+        "alpha": 1
+      }
+    },
+    "green/50": {
+      "$description": "Light green - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.75, 0.97, 0.75],
+        "alpha": 1
+      }
+    },
+    "gray/100": {
+      "$description": "Dark gray - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.25, 0.25, 0.25],
+        "alpha": 1
+      }
+    },
+    "gray/50": {
+      "$description": "Medium gray - UPDATED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.55, 0.55, 0.55],
+        "alpha": 1
+      }
+    },
+    "white": {
+      "$description": "Pure white - UNCHANGED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 1, 1],
+        "alpha": 1
+      }
+    },
+    "black": {
+      "$description": "Pure black - UNCHANGED",
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 1
+      }
+    }
+  }
+}

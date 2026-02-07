@@ -1,0 +1,30 @@
+{
+  "sample-semantic": {
+    "$description": "Collection: sample-semantic (Set 1 - Initial references)",
+    "color/primary": {
+      "$description": "Primary brand color",
+      "$type": "color",
+      "$value": "{sample-primitive.blue/100}"
+    },
+    "color/secondary": {
+      "$description": "Secondary brand color",
+      "$type": "color",
+      "$value": "{sample-primitive.green/100}"
+    },
+    "color/text": {
+      "$description": "Default text color",
+      "$type": "color",
+      "$value": "{sample-primitive.gray/100}"
+    },
+    "color/background": {
+      "$description": "Background color",
+      "$type": "color",
+      "$value": "{sample-primitive.white}"
+    },
+    "color/error": {
+      "$description": "Error state color",
+      "$type": "color",
+      "$value": "{sample-primitive.red/100}"
+    }
+  }
+}
