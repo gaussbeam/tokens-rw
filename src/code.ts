@@ -4,7 +4,7 @@
 import { parseW3CTokens } from './parsers/w3c-parser';
 import { TokenFile } from './parsers/types';
 import { createOrGetCollection } from './figma/collection-creator';
-import { createVariableFromToken } from './figma/variable-creator';
+import { createOrUpdateVariable } from './figma/variable-creator';
 import { VariableIdRegistry } from './figma/variable-id-registry';
 import { resolveAlias } from './figma/alias-resolver';
 import { resolveScopes } from './figma/scope-resolver';
@@ -78,14 +78,23 @@ figma.ui.onmessage = async (msg) => {
 
         const modeId = collection.modes[0].modeId;
 
-        // すべてのVariableを作成
-        console.log(`  Creating ${tokenFile.tokens.length} variables...`);
+        // すべてのVariableを作成または更新
+        console.log(`  Processing ${tokenFile.tokens.length} variables...`);
 
         let scopeStats = { noScopes: 0, withScopes: 0 };
+        let updateStats = { created: 0, updated: 0 };
 
         for (const token of tokenFile.tokens) {
           try {
-            const variable = createVariableFromToken(token, collection, modeId);
+            const result = await createOrUpdateVariable(token, collection, modeId);
+            const variable = result.variable;
+
+            // 統計を更新
+            if (result.isNew) {
+              updateStats.created++;
+            } else {
+              updateStats.updated++;
+            }
 
             // スコープ設定
             const scopes = resolveScopes(
@@ -106,10 +115,15 @@ figma.ui.onmessage = async (msg) => {
             totalCreated++;
 
           } catch (error) {
-            console.error(`  Failed to create variable ${token.name}:`, error);
+            const errorMessage = error instanceof Error ? error.message : String(error);
+            const errorStack = error instanceof Error ? error.stack : '';
+            console.error(`  Failed to process variable ${token.name}: ${errorMessage}`);
+            if (errorStack) {
+              console.error(`  Stack: ${errorStack}`);
+            }
             errors.push({
               type: 'VARIABLE_CREATION_FAILED',
-              message: `Failed to create variable ${token.name}: ${(error as Error).message}`,
+              message: `Failed to create variable ${token.name}: ${errorMessage}`,
               tokenPath: token.path
             });
           }
@@ -117,7 +131,8 @@ figma.ui.onmessage = async (msg) => {
 
         const directCount = tokenFile.tokens.filter(t => !t.isReference).length;
         const refCount = tokenFile.tokens.filter(t => t.isReference).length;
-        console.log(`  ✓ Created ${tokenFile.tokens.length} variables (${directCount} direct, ${refCount} references)`);
+        console.log(`  ✓ Processed ${tokenFile.tokens.length} variables (${updateStats.created} created, ${updateStats.updated} updated)`);
+        console.log(`  ✓ Values: ${directCount} direct, ${refCount} references`);
         console.log(`  ✓ Scopes: ${scopeStats.withScopes} with scopes, ${scopeStats.noScopes} restricted`);
       }
 
