@@ -216,6 +216,55 @@
       border: 1px solid #ddd;
       flex-shrink: 0;
     }
+
+    /* Export section */
+    .export-section {
+      background: #f5f5f5;
+      padding: 12px;
+      border-radius: 4px;
+      margin-top: 16px;
+      margin-bottom: 16px;
+    }
+
+    .export-section h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+    }
+
+    .export-options {
+      margin-bottom: 12px;
+    }
+
+    .export-options label {
+      display: block;
+      margin: 6px 0;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .export-options input[type="radio"] {
+      margin-right: 6px;
+    }
+
+    #export-btn {
+      background: #00AA45;
+      color: white;
+      margin-top: 0;
+    }
+
+    #export-btn:hover {
+      background: #008836;
+    }
+
+    #close-btn {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    #close-btn:hover {
+      background: #e0e0e0;
+    }
   </style>
 </head>
 <body>
@@ -260,6 +309,20 @@
 
     <!-- コレクション詳細 -->
     <div id="collections-container"></div>
+
+    <!-- Export セクション -->
+    <div class="export-section">
+      <h3>エクスポート</h3>
+      <div class="export-options">
+        <label>
+          <input type="radio" name="color-format" value="hex" checked> HEX形式 (#RRGGBB)
+        </label>
+        <label>
+          <input type="radio" name="color-format" value="srgb"> sRGB形式 (W3Cオブジェクト)
+        </label>
+      </div>
+      <button id="export-btn">変数をエクスポート</button>
+    </div>
 
     <!-- 閉じるボタン -->
     <button id="close-btn">閉じる</button>
@@ -332,6 +395,10 @@
 
       if (msg.type === 'import-complete') {
         showResultScreen(msg.result);
+      }
+
+      if (msg.type === 'export-complete') {
+        handleExportComplete(msg.result);
       }
     });
 
@@ -429,6 +496,46 @@
       div.appendChild(value);
 
       return div;
+    }
+
+    // Export ボタン
+    document.getElementById('export-btn').onclick = () => {
+      const colorFormat = document.querySelector('input[name="color-format"]:checked').value;
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'export-tokens',
+          options: {
+            colorFormat: colorFormat,
+            grouping: 'auto',
+            includeMetadata: true
+          }
+        }
+      }, '*');
+    };
+
+    // Export完了ハンドラ
+    function handleExportComplete(result) {
+      if (result.errors.length > 0) {
+        alert('エクスポートエラー: ' + result.errors[0].message);
+        return;
+      }
+
+      // ファイルをダウンロード
+      for (const file of result.files) {
+        downloadFile(file.fileName, file.content);
+      }
+    }
+
+    // ファイルダウンロード
+    function downloadFile(fileName, content) {
+      const blob = new Blob([content], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
     }
 
     // 閉じるボタン

@@ -2,6 +2,7 @@
 
 import { ParsedToken } from '../parsers/types';
 import { convertW3CColorToFigmaRGB } from './color-converter';
+import { tokenTypeToFigma } from '../core/type-system';
 
 /**
  * Collection内の既存Variableを名前で検索
@@ -41,7 +42,7 @@ function updateVariable(
 ): Variable {
   try {
     // 型チェック: 既存の変数と新しいトークンの型が一致するか確認
-    const expectedType = mapTokenTypeToFigmaType(token.type);
+    const expectedType = tokenTypeToFigma(token.type);
     if (variable.resolvedType !== expectedType) {
       throw new Error(
         `Type mismatch: variable is ${variable.resolvedType}, token is ${expectedType} (${token.type})`
@@ -106,7 +107,7 @@ export function createVariableFromToken(
   modeId: string
 ): Variable {
   // Figma Variable Typeにマッピング
-  const resolvedType = mapTokenTypeToFigmaType(token.type);
+  const resolvedType = tokenTypeToFigma(token.type);
 
   // Variable作成
   const variable = figma.variables.createVariable(
@@ -127,25 +128,6 @@ export function createVariableFromToken(
   }
 
   return variable;
-}
-
-/**
- * トークン型をFigma Variable型にマッピング
- * @param tokenType トークン型
- * @returns Figma Variable型
- */
-function mapTokenTypeToFigmaType(
-  tokenType: string
-): VariableResolvedDataType {
-  const typeMap: Record<string, VariableResolvedDataType> = {
-    color: 'COLOR',
-    float: 'FLOAT',
-    number: 'FLOAT',
-    string: 'STRING',
-    boolean: 'BOOLEAN',
-  };
-
-  return typeMap[tokenType] || 'STRING';
 }
 
 /**
