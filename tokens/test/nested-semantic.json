@@ -1,0 +1,26 @@
+{
+  "test-nested-semantic": {
+    "$description": "Collection: test-nested-semantic (Nested semantic tokens with references)",
+    "theme": {
+      "color": {
+        "primary": {
+          "$description": "Primary brand color",
+          "$type": "color",
+          "$value": "{test-nested-primitive.color/blue/100}"
+        },
+        "secondary": {
+          "$description": "Secondary brand color",
+          "$type": "color",
+          "$value": "{test-nested-primitive.color/red/100}"
+        }
+      },
+      "spacing": {
+        "default": {
+          "$description": "Default spacing",
+          "$type": "number",
+          "$value": "{test-nested-primitive.size/medium}"
+        }
+      }
+    }
+  }
+}

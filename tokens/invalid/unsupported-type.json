@@ -1,0 +1,18 @@
+{
+  "test-collection": {
+    "background": {
+      "gradient": {
+        "$type": "gradient",
+        "$value": "linear-gradient(90deg, #ff0000 0%, #0000ff 100%)",
+        "$description": "Unsupported gradient type"
+      }
+    },
+    "font": {
+      "family": {
+        "$type": "font-family",
+        "$value": "Inter",
+        "$description": "Unsupported font-family type"
+      }
+    }
+  }
+}

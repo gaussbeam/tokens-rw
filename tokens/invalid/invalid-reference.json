@@ -1,0 +1,26 @@
+{
+  "test-collection": {
+    "semantic": {
+      "no-braces": {
+        "$type": "color",
+        "$value": "colors.primary",
+        "$description": "Missing braces"
+      },
+      "no-dot": {
+        "$type": "color",
+        "$value": "{colorsprimary}",
+        "$description": "Missing dot separator"
+      },
+      "no-collection": {
+        "$type": "color",
+        "$value": "{.primary}",
+        "$description": "Missing collection name"
+      },
+      "no-token": {
+        "$type": "color",
+        "$value": "{colors.}",
+        "$description": "Missing token name"
+      }
+    }
+  }
+}

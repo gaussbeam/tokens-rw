@@ -1,0 +1,10 @@
+{
+  "test-collection": {
+    "color": {
+      "primary": {
+        "$type": "color",
+        "$description": "Missing $value property"
+      }
+    }
+  }
+}

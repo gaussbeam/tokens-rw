@@ -1,0 +1,48 @@
+{
+  "test-collection": {
+    "color": {
+      "invalid-hex-5digit": {
+        "$type": "color",
+        "$value": "#12345",
+        "$description": "Invalid HEX (5 digits)"
+      },
+      "invalid-hex-7digit": {
+        "$type": "color",
+        "$value": "#1234567",
+        "$description": "Invalid HEX (7 digits)"
+      },
+      "invalid-hex-chars": {
+        "$type": "color",
+        "$value": "#gggggg",
+        "$description": "Invalid HEX (invalid characters)"
+      },
+      "invalid-srgb-colorspace": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "display-p3",
+          "components": [1, 0, 0],
+          "alpha": 1
+        },
+        "$description": "Unsupported colorSpace (only srgb supported)"
+      },
+      "invalid-srgb-components": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1, 0],
+          "alpha": 1
+        },
+        "$description": "Invalid components (must be 3)"
+      },
+      "invalid-srgb-range": {
+        "$type": "color",
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [1.5, 0, -0.1],
+          "alpha": 1
+        },
+        "$description": "Invalid range (components must be 0-1)"
+      }
+    }
+  }
+}
