@@ -114,7 +114,8 @@ function traverseTokenGroup(
  * @returns トークンの場合true
  */
 function isToken(obj: any): obj is W3CToken {
-  return obj && typeof obj === 'object' && '$value' in obj;
+  // $type or $value があればトークンとみなす（バリデーションは後で行う）
+  return obj && typeof obj === 'object' && ('$value' in obj || '$type' in obj);
 }
 
 /**
