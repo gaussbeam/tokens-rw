@@ -31,7 +31,7 @@ figma.ui.onmessage = async (msg) => {
 
     } catch (error) {
       console.error('Check existing variables error:', error);
-      figma.notify(`❌ 変数チェックエラー: ${(error as Error).message}`);
+      figma.notify(`❌ Variable check error: ${(error as Error).message}`);
     }
   }
 
@@ -50,7 +50,7 @@ figma.ui.onmessage = async (msg) => {
 
     } catch (error) {
       console.error('Error:', error);
-      figma.notify(`❌ インポートエラー: ${(error as Error).message}`);
+      figma.notify(`❌ Import error: ${(error as Error).message}`);
     }
   }
 
@@ -87,7 +87,7 @@ figma.ui.onmessage = async (msg) => {
     } catch (error) {
       console.error('Load collections error:', error);
       console.error('Error stack:', (error as Error).stack);
-      figma.notify(`❌ Collectionの読み込みエラー: ${(error as Error).message}`);
+      figma.notify(`❌ Collection load error: ${(error as Error).message}`);
     }
   }
 
@@ -108,11 +108,11 @@ figma.ui.onmessage = async (msg) => {
       });
 
       // Show success notification
-      figma.notify(`✓ ${result.summary.totalVariables}個の変数をエクスポートしました`);
+      figma.notify(`✓ Exported ${result.summary.totalVariables} variables`);
 
     } catch (error) {
       console.error('Export error:', error);
-      figma.notify(`❌ エクスポートエラー: ${(error as Error).message}`);
+      figma.notify(`❌ Export error: ${(error as Error).message}`);
     }
   }
 

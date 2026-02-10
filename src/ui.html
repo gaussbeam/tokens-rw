@@ -597,91 +597,91 @@
     <button class="tab-button" data-tab="export">Export</button>
   </div>
 
-  <!-- Import タブ -->
+  <!-- Import tab -->
   <div id="import-tab" class="tab-content active">
-    <h2>Import Tokens</h2>
-    <p>W3C DTCG形式のJSONファイルを選択してください</p>
+    <h2>Import tokens</h2>
+    <p>Select W3C DTCG format JSON files</p>
 
-    <!-- ファイル選択 -->
+    <!-- File selection -->
     <div class="file-input-wrapper">
       <input type="file" id="file-input" accept=".json" multiple />
     </div>
 
-    <!-- ファイルリスト（エラー/警告を含む） -->
+    <!-- File list (with errors/warnings) -->
     <div id="import-files" class="error-section">
       <div class="error-list"></div>
     </div>
 
-    <!-- インポートボタン -->
-    <button id="import-btn" class="btn-primary" disabled>Variablesをインポート</button>
+    <!-- Import button -->
+    <button id="import-btn" class="btn-primary" disabled>Import variables</button>
 
-    <!-- ローディング -->
+    <!-- Loading -->
     <div id="import-loading" class="loading">
-      <span class="spinner"></span> インポート中...
+      <span class="spinner"></span> Importing...
     </div>
 
-    <!-- 結果表示 -->
+    <!-- Result display -->
     <div id="import-result" class="result-container">
-      <div class="result-message">✓ インポートが完了しました</div>
+      <div class="result-message">✓ Import completed</div>
 
       <div class="result-summary">
         <div class="result-stat">
-          <div class="result-stat-label">合計</div>
+          <div class="result-stat-label">Total</div>
           <div id="import-total" class="result-stat-value">0</div>
         </div>
         <div class="result-stat">
-          <div class="result-stat-label">新規作成</div>
+          <div class="result-stat-label">Created</div>
           <div id="import-created" class="result-stat-value">0</div>
         </div>
         <div class="result-stat">
-          <div class="result-stat-label">更新</div>
+          <div class="result-stat-label">Updated</div>
           <div id="import-updated" class="result-stat-value">0</div>
         </div>
         <div class="result-stat">
-          <div class="result-stat-label">Alias</div>
+          <div class="result-stat-label">Aliases</div>
           <div id="import-aliases" class="result-stat-value">0</div>
         </div>
       </div>
 
-      <!-- コレクション詳細 -->
+      <!-- Collection details -->
       <div id="import-collections"></div>
     </div>
   </div>
 
-  <!-- Export タブ -->
+  <!-- Export tab -->
   <div id="export-tab" class="tab-content">
-    <h2>Export Tokens</h2>
-    <p>Figma Variablesを W3C DTCG形式でエクスポート</p>
+    <h2>Export tokens</h2>
+    <p>Export Figma variables to W3C DTCG format</p>
 
-    <!-- Collection選択 -->
+    <!-- Collection selection -->
     <div class="collection-selector">
-      <h3>エクスポートするCollection</h3>
+      <h3>Collections to export</h3>
       <div id="collection-list">
         <div style="text-align: center; color: #999; padding: 12px; font-size: 12px;">
-          コレクションを読み込んでいます...
+          Loading collections...
         </div>
       </div>
     </div>
 
 
-    <!-- エラー表示 -->
+    <!-- Error display -->
     <div id="export-errors" class="error-section">
       <div class="error-header">
         <span class="error-count">
           <span id="export-error-icon">⚠️</span>
           <span id="export-error-text">0 errors</span>
         </span>
-        <button class="error-toggle">詳細を表示</button>
+        <button class="error-toggle">Show details</button>
       </div>
       <div class="error-list"></div>
     </div>
 
-    <!-- エクスポートボタン -->
-    <button id="export-btn" class="btn-primary" disabled>変数をエクスポート</button>
+    <!-- Export button -->
+    <button id="export-btn" class="btn-primary" disabled>Export variables</button>
 
-    <!-- ローディング -->
+    <!-- Loading -->
     <div id="export-loading" class="loading">
-      <span class="spinner"></span> エクスポート中...
+      <span class="spinner"></span> Exporting...
     </div>
 
   </div>
@@ -935,7 +935,7 @@
 
     importBtn.onclick = () => {
       if (state.import.files.length === 0) {
-        alert('先にJSONファイルを選択してください');
+        alert('Please select JSON files first');
         return;
       }
 
@@ -973,7 +973,7 @@
       ).map(cb => cb.value);
 
       if (selectedCollections.length === 0) {
-        alert('少なくとも1つのCollectionを選択してください');
+        alert('Please select at least one collection');
         return;
       }
 
@@ -1200,7 +1200,7 @@
           .map(w => `${w.collection}.${w.variable}`)
           .join('\n');
 
-        const message = `以下の${overwriteWarnings.length}個の既存変数が上書きされます：\n\n${variableList}\n\n続行しますか？`;
+        const message = `The following ${overwriteWarnings.length} existing variable(s) will be overwritten:\n\n${variableList}\n\nContinue?`;
 
         if (confirm(message)) {
           executeImport();
@@ -1306,7 +1306,7 @@
 
       if (!collections || collections.length === 0) {
         console.log('UI: No collections found');
-        container.innerHTML = '<div style="text-align: center; color: #999; padding: 12px; font-size: 12px;">Collectionが見つかりません</div>';
+        container.innerHTML = '<div style="text-align: center; color: #999; padding: 12px; font-size: 12px;">No collections found</div>';
         return;
       }
 
@@ -1344,7 +1344,7 @@
           <div class="collection-header">
             ${collection.collectionName}
             <span class="collection-file">(${collection.fileName})</span>
-            <span class="collection-stats">${collection.stats.created}作成, ${collection.stats.updated}更新</span>
+            <span class="collection-stats">${collection.stats.created} created, ${collection.stats.updated} updated</span>
           </div>
           <div class="token-list">
             ${collection.tokens.map(token => createTokenHTML(token)).join('')}
