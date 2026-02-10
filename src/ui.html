@@ -1325,9 +1325,6 @@
       state.import.result = result;
       state.import.errors = result.errors || [];
 
-      // Update errors
-      updateImportErrors();
-
       // Update result display
       document.getElementById('import-total').textContent = result.summary.totalVariables;
       document.getElementById('import-created').textContent = result.summary.totalCreated;
