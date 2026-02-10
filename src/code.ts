@@ -7,6 +7,34 @@ import { exportTokens, ExportResult } from './core/export-orchestrator';
 figma.showUI(__html__, { width: 400, height: 600 });
 
 figma.ui.onmessage = async (msg) => {
+  if (msg.type === 'check-existing-variables') {
+    try {
+      // Get all existing collections and variables
+      const collections = await figma.variables.getLocalVariableCollectionsAsync();
+      const existingVariables: { [collectionName: string]: string[] } = {};
+
+      for (const collection of collections) {
+        existingVariables[collection.name] = [];
+        for (const varId of collection.variableIds) {
+          const variable = await figma.variables.getVariableByIdAsync(varId);
+          if (variable) {
+            existingVariables[collection.name].push(variable.name);
+          }
+        }
+      }
+
+      // Send existing variables to UI
+      figma.ui.postMessage({
+        type: 'existing-variables-checked',
+        existingVariables: existingVariables
+      });
+
+    } catch (error) {
+      console.error('Check existing variables error:', error);
+      figma.notify(`❌ 変数チェックエラー: ${(error as Error).message}`);
+    }
+  }
+
   if (msg.type === 'import-tokens') {
     try {
       // Use the import orchestrator

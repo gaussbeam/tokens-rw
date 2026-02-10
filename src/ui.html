@@ -940,16 +940,25 @@
         return;
       }
 
+      // Request existing variables check before import
       document.getElementById('import-loading').classList.add('visible');
       importBtn.disabled = true;
 
+      parent.postMessage({
+        pluginMessage: {
+          type: 'check-existing-variables'
+        }
+      }, '*');
+    };
+
+    function executeImport() {
       parent.postMessage({
         pluginMessage: {
           type: 'import-tokens',
           files: state.import.files
         }
       }, '*');
-    };
+    }
 
     // Export tab functionality
     function loadCollections() {
@@ -1143,6 +1152,10 @@
       const msg = event.data.pluginMessage;
       console.log('UI: Received message:', msg.type);
 
+      if (msg.type === 'existing-variables-checked') {
+        handleExistingVariablesChecked(msg.existingVariables);
+      }
+
       if (msg.type === 'import-complete') {
         handleImportComplete(msg.result);
       }
@@ -1156,6 +1169,75 @@
         handleCollectionsLoaded(msg.collections);
       }
     });
+
+    function handleExistingVariablesChecked(existingVariables) {
+      // Check which variables will be overwritten
+      const overwriteWarnings = [];
+
+      for (const file of state.import.files) {
+        const content = file.content;
+
+        // Extract collection names and token names from the file
+        for (const collectionName in content) {
+          if (!existingVariables[collectionName]) continue;
+
+          const tokens = extractTokenNames(content[collectionName]);
+          const existingNames = existingVariables[collectionName];
+
+          for (const tokenName of tokens) {
+            if (existingNames.includes(tokenName)) {
+              overwriteWarnings.push({
+                collection: collectionName,
+                variable: tokenName
+              });
+            }
+          }
+        }
+      }
+
+      // If there are overwrites, show warning and ask for confirmation
+      if (overwriteWarnings.length > 0) {
+        const variableList = overwriteWarnings
+          .map(w => `${w.collection}.${w.variable}`)
+          .join('\n');
+
+        const message = `以下の${overwriteWarnings.length}個の既存変数が上書きされます：\n\n${variableList}\n\n続行しますか？`;
+
+        if (confirm(message)) {
+          executeImport();
+        } else {
+          // Cancel import
+          document.getElementById('import-loading').classList.remove('visible');
+          importBtn.disabled = false;
+        }
+      } else {
+        // No overwrites, proceed with import
+        executeImport();
+      }
+    }
+
+    function extractTokenNames(obj, prefix = '') {
+      const names = [];
+
+      for (const key in obj) {
+        if (key.startsWith('$')) continue;
+
+        const value = obj[key];
+        const fullName = prefix ? `${prefix}/${key}` : key;
+
+        if (typeof value === 'object' && value !== null) {
+          if ('$value' in value || '$type' in value) {
+            // This is a token
+            names.push(fullName);
+          } else {
+            // This is a group, recurse
+            names.push(...extractTokenNames(value, fullName));
+          }
+        }
+      }
+
+      return names;
+    }
 
     function handleImportComplete(result) {
       document.getElementById('import-loading').classList.remove('visible');
