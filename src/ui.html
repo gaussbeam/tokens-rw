@@ -498,8 +498,6 @@
     }
 
     .token-item {
-      display: flex;
-      align-items: center;
       padding: 8px 12px;
       border-bottom: 1px solid #f0f0f0;
       font-size: 12px;
@@ -507,6 +505,12 @@
 
     .token-item:last-child {
       border-bottom: none;
+    }
+
+    .token-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 4px;
     }
 
     .token-badge {
@@ -530,19 +534,14 @@
     }
 
     .token-name {
-      flex: 1;
       font-family: 'Monaco', 'Menlo', monospace;
-      margin-right: 8px;
       font-size: 11px;
     }
 
     .token-value {
       color: #666;
       font-size: 11px;
-      max-width: 150px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      padding-left: 0;
     }
 
     .token-value.color {
@@ -1394,8 +1393,10 @@
 
       return `
         <div class="token-item">
-          <span class="token-badge ${badge}">${badgeText}</span>
-          <span class="token-name">${token.name}</span>
+          <div class="token-header">
+            <span class="token-badge ${badge}">${badgeText}</span>
+            <span class="token-name">${token.name}</span>
+          </div>
           ${valueHTML}
         </div>
       `;
