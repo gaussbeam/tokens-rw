@@ -626,30 +626,6 @@
       </div>
     </div>
 
-    <!-- エクスポートオプション -->
-    <div class="export-options">
-      <h3>エクスポートオプション</h3>
-
-      <div class="option-group">
-        <div class="option-group-title">色形式</div>
-        <label>
-          <input type="radio" name="color-format" value="srgb" checked> sRGB形式 (W3Cオブジェクト)
-        </label>
-        <label>
-          <input type="radio" name="color-format" value="hex"> HEX形式 (#RRGGBB)
-        </label>
-      </div>
-
-      <div class="option-group">
-        <div class="option-group-title">構造</div>
-        <label>
-          <input type="radio" name="grouping" value="auto" checked> ネスト構造 (推奨)
-        </label>
-        <label>
-          <input type="radio" name="grouping" value="flat"> フラット構造
-        </label>
-      </div>
-    </div>
 
     <!-- エラー表示 -->
     <div id="export-errors" class="error-section">
@@ -664,17 +640,13 @@
     </div>
 
     <!-- エクスポートボタン -->
-    <button id="export-btn" class="btn-success" disabled>変数をエクスポート</button>
+    <button id="export-btn" class="btn-primary" disabled>変数をエクスポート</button>
 
     <!-- ローディング -->
     <div id="export-loading" class="loading">
       <span class="spinner"></span> エクスポート中...
     </div>
 
-    <!-- 結果表示 -->
-    <div id="export-result" class="result-container">
-      <div class="result-message">✓ エクスポートが完了しました</div>
-    </div>
   </div>
 
 
@@ -786,8 +758,6 @@
     }
 
     document.getElementById('export-btn').onclick = () => {
-      const colorFormat = document.querySelector('input[name="color-format"]:checked').value;
-      const grouping = document.querySelector('input[name="grouping"]:checked').value;
       const selectedCollections = Array.from(
         document.querySelectorAll('input[name="collection"]:checked')
       ).map(cb => cb.value);
@@ -805,8 +775,6 @@
           type: 'export-tokens',
           options: {
             collections: selectedCollections,
-            colorFormat: colorFormat,
-            grouping: grouping,
             includeMetadata: true
           }
         }
@@ -981,11 +949,6 @@
           console.log(`UI: Downloading ${file.fileName}`);
           downloadFile(file.fileName, file.content);
         }
-
-        document.getElementById('export-result').classList.add('visible');
-        setTimeout(() => {
-          document.getElementById('export-result').classList.remove('visible');
-        }, 3000);
       }
     }
 
