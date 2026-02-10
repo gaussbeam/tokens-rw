@@ -461,6 +461,82 @@
       font-weight: 500;
     }
 
+    /* 色トークン更新差分 */
+    .color-diff-section {
+      margin: 12px 0;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+      background: white;
+    }
+
+    .color-diff-header {
+      background: #f9f9f9;
+      padding: 10px 12px;
+      font-weight: 600;
+      border-bottom: 1px solid #e0e0e0;
+      font-size: 13px;
+    }
+
+    .color-diff-list {
+      padding: 0;
+    }
+
+    .color-diff-item {
+      padding: 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .color-diff-item:last-child {
+      border-bottom: none;
+    }
+
+    .color-diff-token-name {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #333;
+    }
+
+    .color-diff-comparison {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .color-diff-value {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .color-diff-label {
+      font-size: 11px;
+      color: #666;
+      width: 50px;
+    }
+
+    .color-preview {
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+      flex-shrink: 0;
+    }
+
+    .color-diff-text {
+      font-size: 11px;
+      font-family: 'Monaco', 'Menlo', monospace;
+      color: #333;
+    }
+
+    .color-diff-arrow {
+      font-size: 16px;
+      color: #999;
+      flex-shrink: 0;
+    }
+
     /* Collections表示 */
     .collection {
       margin: 12px 0;
@@ -641,6 +717,9 @@
           <div id="import-aliases" class="result-stat-value">0</div>
         </div>
       </div>
+
+      <!-- 色トークン更新差分 -->
+      <div id="import-color-diff" class="color-diff-section"></div>
 
       <!-- コレクション詳細 -->
       <div id="import-collections"></div>
@@ -1255,6 +1334,9 @@
       document.getElementById('import-updated').textContent = result.summary.totalUpdated;
       document.getElementById('import-aliases').textContent = result.summary.aliasesSet;
 
+      // Display color token updates
+      displayColorDiff(result);
+
       // Display collections
       const container = document.getElementById('import-collections');
       container.innerHTML = result.collections.map(col => createCollectionHTML(col)).join('');
@@ -1263,6 +1345,98 @@
 
       // Reload collections for export tab
       state.export.collections = [];
+    }
+
+    function displayColorDiff(result) {
+      const container = document.getElementById('import-color-diff');
+
+      // Extract updated color tokens from all collections
+      const updatedColors = [];
+      for (const collection of result.collections) {
+        for (const token of collection.tokens) {
+          if (token.type === 'color' && !token.isNew && token.oldValue) {
+            updatedColors.push({
+              collection: collection.collectionName,
+              name: token.name,
+              oldValue: token.oldValue,
+              newValue: parseColorValue(token.value)
+            });
+          }
+        }
+      }
+
+      // If no updated colors, hide the section
+      if (updatedColors.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      // Build HTML for color diff display
+      const html = `
+        <div class="color-diff-header">
+          色トークンの更新 (${updatedColors.length}個)
+        </div>
+        <div class="color-diff-list">
+          ${updatedColors.map(item => `
+            <div class="color-diff-item">
+              <div class="color-diff-token-name">${item.collection}.${item.name}</div>
+              <div class="color-diff-comparison">
+                <div class="color-diff-value">
+                  <div class="color-diff-label">Before</div>
+                  <div class="color-preview" style="background: ${srgbToCss(item.oldValue)};"></div>
+                  <div class="color-diff-text">${formatColorValue(item.oldValue)}</div>
+                </div>
+                <div class="color-diff-arrow">→</div>
+                <div class="color-diff-value">
+                  <div class="color-diff-label">After</div>
+                  <div class="color-preview" style="background: ${srgbToCss(item.newValue)};"></div>
+                  <div class="color-diff-text">${formatColorValue(item.newValue)}</div>
+                </div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function parseColorValue(value) {
+      // Value can be a string like "rgb(255, 0, 0)" or an object
+      if (typeof value === 'string') {
+        // Parse "rgb(r, g, b)" format
+        const match = value.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+        if (match) {
+          return {
+            colorSpace: 'srgb',
+            components: [
+              parseInt(match[1]) / 255,
+              parseInt(match[2]) / 255,
+              parseInt(match[3]) / 255
+            ],
+            alpha: 1
+          };
+        }
+      }
+      // Already an object
+      return value;
+    }
+
+    function srgbToCss(color) {
+      if (!color || !color.components) return '#000';
+      const r = Math.round(color.components[0] * 255);
+      const g = Math.round(color.components[1] * 255);
+      const b = Math.round(color.components[2] * 255);
+      const a = color.alpha !== undefined ? color.alpha : 1;
+      return `rgba(${r}, ${g}, ${b}, ${a})`;
+    }
+
+    function formatColorValue(color) {
+      if (!color || !color.components) return 'N/A';
+      const r = Math.round(color.components[0] * 255);
+      const g = Math.round(color.components[1] * 255);
+      const b = Math.round(color.components[2] * 255);
+      return `rgb(${r}, ${g}, ${b})`;
     }
 
     function handleExportComplete(result) {

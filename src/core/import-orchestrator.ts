@@ -42,6 +42,7 @@ export interface ImportResultToken {
   isNew: boolean;
   isReference: boolean;
   scopes: string[];
+  oldValue?: any; // 色変数の更新時のみ、更新前の値（sRGB形式）
 }
 
 export interface ImportResultCollection {
@@ -399,7 +400,8 @@ async function processVariables(
           resolvedValue: resolvedValue,
           isNew: result.isNew,
           isReference: token.isReference,
-          scopes: scopes
+          scopes: scopes,
+          oldValue: result.oldValue
         });
 
         processedCount++;
