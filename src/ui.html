@@ -88,7 +88,10 @@
     }
 
     .error-section.visible {
-      display: block;
+      display: block !important;
+      padding: 12px;
+      background: #fafafa;
+      border-radius: 4px;
     }
 
     .error-header {
@@ -158,7 +161,8 @@
       padding: 4px 8px;
     }
 
-    .error-list {
+    /* Export tab error list (collapsible) */
+    #export-errors .error-list {
       display: none;
       padding: 12px;
       background: white;
@@ -168,8 +172,14 @@
       overflow-y: auto;
     }
 
-    .error-list.expanded {
+    #export-errors .error-list.expanded {
       display: block;
+    }
+
+    /* Import tab error list (always visible when section is visible) */
+    #import-errors .error-list {
+      display: block;
+      padding: 12px;
     }
 
     .error-item {
@@ -213,6 +223,63 @@
       font-family: 'Monaco', 'Menlo', monospace;
     }
 
+    /* File-grouped error display */
+    .file-error-group {
+      margin: 8px 0;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      overflow: hidden;
+      background: white;
+    }
+
+    .file-error-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #f9f9f9;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+
+    .file-error-header:hover {
+      background: #f0f0f0;
+    }
+
+    .file-error-icon {
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .file-error-name {
+      flex: 1;
+      font-weight: 600;
+      font-size: 12px;
+      font-family: 'Monaco', 'Menlo', monospace;
+    }
+
+    .file-error-count {
+      font-size: 11px;
+      color: #666;
+    }
+
+    .file-error-toggle {
+      font-size: 10px;
+      color: #999;
+      flex-shrink: 0;
+    }
+
+    .file-error-list {
+      display: none;
+      padding: 8px;
+      background: white;
+    }
+
+    .file-error-list.expanded {
+      display: block;
+    }
+
     /* Import タブ */
     .file-input-wrapper {
       margin-bottom: 16px;
@@ -226,26 +293,6 @@
       font-size: 12px;
     }
 
-    .file-list {
-      margin: 16px 0;
-      max-height: 150px;
-      overflow-y: auto;
-    }
-
-    .file-item {
-      padding: 8px;
-      margin: 4px 0;
-      border: 1px solid #e0e0e0;
-      border-radius: 4px;
-      background: #f9f9f9;
-      font-size: 12px;
-    }
-
-    .file-item.error {
-      border-color: #ff4444;
-      background: #fff0f0;
-      color: #cc0000;
-    }
 
     /* Export タブ */
     .collection-selector {
@@ -561,17 +608,8 @@
       <input type="file" id="file-input" accept=".json" multiple />
     </div>
 
-    <div id="file-list" class="file-list"></div>
-
-    <!-- エラー表示 -->
-    <div id="import-errors" class="error-section">
-      <div class="error-header">
-        <span class="error-count">
-          <span id="import-error-icon">⚠️</span>
-          <span id="import-error-text">0 errors</span>
-        </span>
-        <button class="error-toggle">詳細を表示</button>
-      </div>
+    <!-- ファイルリスト（エラー/警告を含む） -->
+    <div id="import-files" class="error-section">
       <div class="error-list"></div>
     </div>
 
@@ -656,6 +694,8 @@
       import: {
         files: [],
         errors: [],
+        fileErrors: new Map(), // Map<fileName, errors[]>
+        allFiles: new Map(), // Map<fileName, {name, content, isValid, errors}>
         result: null
       },
       export: {
@@ -665,6 +705,162 @@
         result: null
       }
     };
+
+    // Basic JSON validation for file selection
+    function validateJSONStructure(content, fileName) {
+      const errors = [];
+
+      try {
+        const parsed = JSON.parse(content);
+
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+          errors.push({
+            severity: 'fatal',
+            type: 'INVALID_JSON',
+            message: 'JSON root must be an object',
+            context: { fileName }
+          });
+          return { isValid: false, parsed: null, errors };
+        }
+
+        if (Object.keys(parsed).length === 0) {
+          errors.push({
+            severity: 'fatal',
+            type: 'MISSING_ROOT_KEY',
+            message: 'JSON file must contain at least one collection',
+            context: { fileName }
+          });
+          return { isValid: false, parsed: null, errors };
+        }
+
+        // Basic token structure validation
+        validateTokens(parsed, fileName, errors);
+
+        // Only fatal/error prevents import, warnings are OK
+        const hasFatalOrError = errors.some(e => e.severity === 'fatal' || e.severity === 'error');
+        return { isValid: !hasFatalOrError, parsed, errors };
+      } catch (error) {
+        errors.push({
+          severity: 'fatal',
+          type: 'INVALID_JSON',
+          message: `Failed to parse JSON: ${error.message}`,
+          context: { fileName }
+        });
+        return { isValid: false, parsed: null, errors };
+      }
+    }
+
+    // Validate token structure and values
+    function validateTokens(obj, fileName, errors, path = []) {
+      for (const key in obj) {
+        if (key.startsWith('$')) continue; // Skip metadata
+
+        const value = obj[key];
+        const currentPath = [...path, key].join('.');
+
+        if (typeof value === 'object' && value !== null) {
+          // Check if this is a token (has $value or $type)
+          if ('$type' in value || '$value' in value) {
+            // This looks like a token
+            if (!('$value' in value)) {
+              errors.push({
+                severity: 'error',
+                type: 'MISSING_VALUE',
+                message: 'Token must have a $value property',
+                context: { fileName, tokenPath: currentPath }
+              });
+            }
+            if (!('$type' in value)) {
+              errors.push({
+                severity: 'error',
+                type: 'MISSING_TYPE',
+                message: 'Token must have a $type property',
+                context: { fileName, tokenPath: currentPath }
+              });
+            }
+
+            // Validate token type and value if both exist
+            if ('$type' in value && '$value' in value) {
+              const tokenType = value.$type;
+              const tokenValue = value.$value;
+
+              // Check if type is supported
+              const supportedTypes = ['color', 'number'];
+              if (!supportedTypes.includes(tokenType)) {
+                errors.push({
+                  severity: 'error',
+                  type: 'UNSUPPORTED_TYPE',
+                  message: `Token type "${tokenType}" is not supported (only color and number are supported)`,
+                  context: { fileName, tokenPath: currentPath }
+                });
+              }
+
+              // Validate color values
+              if (tokenType === 'color' && tokenValue) {
+                if (typeof tokenValue === 'string') {
+                  // Check if it's a reference
+                  if (tokenValue.startsWith('{') && tokenValue.endsWith('}')) {
+                    // Validate reference format: {collection.token}
+                    const refContent = tokenValue.slice(1, -1);
+                    if (!refContent.includes('.') || refContent.startsWith('.') || refContent.endsWith('.')) {
+                      errors.push({
+                        severity: 'error',
+                        type: 'INVALID_REFERENCE',
+                        message: 'Reference must be in format {collection.token}',
+                        context: { fileName, tokenPath: currentPath, value: tokenValue }
+                      });
+                    }
+                  } else if (!tokenValue.startsWith('{')) {
+                    // Validate HEX color format
+                    const hexPattern = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
+                    if (!hexPattern.test(tokenValue)) {
+                      errors.push({
+                        severity: 'error',
+                        type: 'INVALID_COLOR',
+                        message: 'Color must be a valid HEX (#RGB or #RRGGBB) or reference',
+                        context: { fileName, tokenPath: currentPath, value: tokenValue }
+                      });
+                    }
+                  }
+                } else if (typeof tokenValue === 'object' && tokenValue !== null) {
+                  // Validate sRGB object format
+                  if (tokenValue.colorSpace !== 'srgb') {
+                    errors.push({
+                      severity: 'error',
+                      type: 'UNSUPPORTED_COLORSPACE',
+                      message: `Color space "${tokenValue.colorSpace}" is not supported (only srgb is supported)`,
+                      context: { fileName, tokenPath: currentPath }
+                    });
+                  }
+                  if (!Array.isArray(tokenValue.components) || tokenValue.components.length !== 3) {
+                    errors.push({
+                      severity: 'error',
+                      type: 'INVALID_COLOR',
+                      message: 'sRGB color must have exactly 3 components',
+                      context: { fileName, tokenPath: currentPath }
+                    });
+                  } else {
+                    // Check component range [0, 1]
+                    const invalidComponents = tokenValue.components.filter(c => c < 0 || c > 1);
+                    if (invalidComponents.length > 0) {
+                      errors.push({
+                        severity: 'error',
+                        type: 'INVALID_COLOR',
+                        message: 'sRGB components must be in range [0, 1]',
+                        context: { fileName, tokenPath: currentPath }
+                      });
+                    }
+                  }
+                }
+              }
+            }
+          } else {
+            // This is a group, recurse
+            validateTokens(value, fileName, errors, [...path, key]);
+          }
+        }
+      }
+    }
 
     // Tab switching
     document.querySelectorAll('.tab-button').forEach(button => {
@@ -693,43 +889,49 @@
 
     // Import tab functionality
     const fileInput = document.getElementById('file-input');
-    const fileList = document.getElementById('file-list');
     const importBtn = document.getElementById('import-btn');
 
     fileInput.addEventListener('change', async (e) => {
       state.import.files = [];
       state.import.errors = [];
-      fileList.innerHTML = '';
+      state.import.fileErrors.clear();
+      state.import.allFiles.clear();
 
       if (e.target.files.length === 0) {
         importBtn.disabled = true;
+        updateFileList();
         return;
       }
 
       for (const file of e.target.files) {
-        try {
-          const content = await file.text();
-          const json = JSON.parse(content);
+        const content = await file.text();
+        const validation = validateJSONStructure(content, file.name);
 
+        // Store all files with their validation results
+        state.import.allFiles.set(file.name, {
+          name: file.name,
+          content: validation.parsed,
+          isValid: validation.isValid,
+          errors: validation.errors
+        });
+
+        // Store errors/warnings if any
+        if (validation.errors.length > 0) {
+          state.import.fileErrors.set(file.name, validation.errors);
+          state.import.errors.push(...validation.errors);
+        }
+
+        if (validation.isValid) {
+          // File can be imported (may have warnings)
           state.import.files.push({
             name: file.name,
-            content: json
+            content: validation.parsed
           });
-
-          const fileItem = document.createElement('div');
-          fileItem.className = 'file-item';
-          fileItem.textContent = `✓ ${file.name}`;
-          fileList.appendChild(fileItem);
-        } catch (error) {
-          const fileItem = document.createElement('div');
-          fileItem.className = 'file-item error';
-          fileItem.textContent = `✗ ${file.name} (Invalid JSON)`;
-          fileList.appendChild(fileItem);
         }
       }
 
       importBtn.disabled = state.import.files.length === 0;
-      updateImportErrors();
+      updateFileList();
     });
 
     importBtn.onclick = () => {
@@ -781,62 +983,110 @@
       }, '*');
     };
 
-    // Error display functionality
-    document.querySelectorAll('.error-header').forEach(header => {
-      header.addEventListener('click', () => {
-        const list = header.nextElementSibling;
-        const toggle = header.querySelector('.error-toggle');
-        const isExpanded = list.classList.contains('expanded');
+    // File list display functionality
+    // File-grouped error toggle is handled by toggleFileErrors() function
 
-        list.classList.toggle('expanded');
-        toggle.textContent = isExpanded ? '詳細を表示' : '詳細を隠す';
-      });
-    });
-
-    function updateImportErrors() {
-      const section = document.getElementById('import-errors');
-      const icon = document.getElementById('import-error-icon');
-      const text = document.getElementById('import-error-text');
+    function updateFileList() {
+      const section = document.getElementById('import-files');
       const list = section.querySelector('.error-list');
-      const header = section.querySelector('.error-header');
 
-      const errors = state.import.errors;
+      const allFiles = state.import.allFiles;
 
-      if (errors.length === 0) {
+      if (allFiles.size === 0) {
         section.classList.remove('visible');
         return;
       }
 
-      const fatalCount = errors.filter(e => e.severity === 'fatal').length;
-      const errorCount = errors.filter(e => e.severity === 'error').length;
-      const warningCount = errors.filter(e => e.severity === 'warning').length;
-
-      // Update header
       section.classList.add('visible');
-      header.className = 'error-header';
-      if (fatalCount > 0) header.classList.add('fatal');
 
-      // Update text
-      const parts = [];
-      if (fatalCount > 0) parts.push(`${fatalCount} fatal`);
-      if (errorCount > 0) parts.push(`${errorCount} errors`);
-      if (warningCount > 0) parts.push(`${warningCount} warnings`);
+      // Convert Map to array for sorting
+      const filesArray = Array.from(allFiles.values());
 
-      icon.textContent = fatalCount > 0 ? '❌' : errorCount > 0 ? '⚠️' : '⚡';
-      text.innerHTML = parts.map((part, i) => {
-        const severity = part.includes('fatal') ? 'fatal' : part.includes('error') ? 'error' : 'warning';
-        return `<span class="error-badge ${severity}">${part}</span>`;
-      }).join(' ');
+      // Sort files: OK → Warning → Error → Fatal
+      filesArray.sort((a, b) => {
+        const getSortOrder = (file) => {
+          const errors = file.errors || [];
+          const fatalCount = errors.filter(e => e.severity === 'fatal').length;
+          const errorCount = errors.filter(e => e.severity === 'error').length;
+          const warningCount = errors.filter(e => e.severity === 'warning').length;
 
-      // Update list
-      list.innerHTML = errors.map(err => `
-        <div class="error-item ${err.severity}">
-          <div class="error-item-type">${err.type}</div>
-          <div class="error-item-message">${err.message}</div>
-          ${err.context ? `<div class="error-item-context">${formatErrorContext(err.context)}</div>` : ''}
-        </div>
-      `).join('');
+          if (fatalCount > 0) return 3;  // Fatal (bottom)
+          if (errorCount > 0) return 2;  // Error
+          if (warningCount > 0) return 1; // Warning
+          return 0; // OK (top)
+        };
+
+        return getSortOrder(a) - getSortOrder(b);
+      });
+
+      // Build file list
+      const fileItems = [];
+      for (const file of filesArray) {
+        const errors = file.errors || [];
+        const fatalCount = errors.filter(e => e.severity === 'fatal').length;
+        const errorCount = errors.filter(e => e.severity === 'error').length;
+        const warningCount = errors.filter(e => e.severity === 'warning').length;
+
+        let statusIcon, errorSummary;
+
+        if (fatalCount > 0) {
+          statusIcon = '❌';
+          errorSummary = [];
+          if (fatalCount > 0) errorSummary.push(`${fatalCount} fatal`);
+          if (errorCount > 0) errorSummary.push(`${errorCount} error${errorCount > 1 ? 's' : ''}`);
+          if (warningCount > 0) errorSummary.push(`${warningCount} warning${warningCount > 1 ? 's' : ''}`);
+        } else if (errorCount > 0) {
+          statusIcon = '⚠️';
+          errorSummary = [];
+          if (errorCount > 0) errorSummary.push(`${errorCount} error${errorCount > 1 ? 's' : ''}`);
+          if (warningCount > 0) errorSummary.push(`${warningCount} warning${warningCount > 1 ? 's' : ''}`);
+        } else if (warningCount > 0) {
+          statusIcon = '⚡';
+          errorSummary = [`${warningCount} warning${warningCount > 1 ? 's' : ''}`];
+        } else {
+          statusIcon = '✓';
+          errorSummary = ['Ready to import'];
+        }
+
+        const hasErrors = errors.length > 0;
+        const canExpand = hasErrors;
+
+        fileItems.push(`
+          <div class="file-error-group" data-filename="${file.name}">
+            <div class="file-error-header" ${canExpand ? 'onclick="toggleFileErrors(this)"' : ''} style="${canExpand ? 'cursor: pointer;' : 'cursor: default;'}">
+              <span class="file-error-icon">${statusIcon}</span>
+              <span class="file-error-name">${file.name}</span>
+              <span class="file-error-count">${errorSummary.join(', ')}</span>
+              ${canExpand ? '<span class="file-error-toggle">▶</span>' : ''}
+            </div>
+            ${canExpand ? `
+              <div class="file-error-list">
+                ${errors.map(err => `
+                  <div class="error-item ${err.severity}">
+                    <div class="error-item-type">${err.type}</div>
+                    <div class="error-item-message">${err.message}</div>
+                    ${err.context ? `<div class="error-item-context">${formatErrorContext(err.context)}</div>` : ''}
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `);
+      }
+
+      const html = fileItems.join('');
+      list.innerHTML = html;
     }
+
+    // Make toggleFileErrors globally accessible for onclick
+    window.toggleFileErrors = function(header) {
+      const fileGroup = header.nextElementSibling;
+      const toggle = header.querySelector('.file-error-toggle');
+      const isExpanded = fileGroup.classList.contains('expanded');
+
+      fileGroup.classList.toggle('expanded');
+      toggle.textContent = isExpanded ? '▶' : '▼';
+    };
 
     function updateExportErrors() {
       const section = document.getElementById('export-errors');
@@ -882,9 +1132,9 @@
 
     function formatErrorContext(context) {
       const parts = [];
-      if (context.fileName) parts.push(`File: ${context.fileName}`);
       if (context.tokenPath) parts.push(`Path: ${context.tokenPath}`);
       if (context.collectionName) parts.push(`Collection: ${context.collectionName}`);
+      if (context.value) parts.push(`Value: ${context.value}`);
       return parts.join(' • ');
     }
 
