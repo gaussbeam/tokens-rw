@@ -393,6 +393,16 @@ async function processVariables(
           resolvedValue = resolveReferenceValue(token.value, tokenFiles);
         }
 
+        // DEBUG: Log what we're pushing to result
+        if (token.type === 'color' && result.oldValue) {
+          console.log('[DEBUG-ORCH] "' + token.name + '":', {
+            formattedNewValue: formatTokenValue(token.value, token.type),
+            oldValue: result.oldValue ?
+              'rgb(' + Math.round(result.oldValue.components[0] * 255) + ', ' + Math.round(result.oldValue.components[1] * 255) + ', ' + Math.round(result.oldValue.components[2] * 255) + ')' :
+              'none'
+          });
+        }
+
         resultTokens.push({
           name: token.name,
           type: token.type,

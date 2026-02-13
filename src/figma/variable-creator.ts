@@ -88,6 +88,11 @@ export async function createOrUpdateVariable(
     let oldValue;
     if (existingVariable.resolvedType === 'COLOR' && !token.isReference) {
       const oldFigmaValue = existingVariable.valuesByMode[modeId];
+
+      // DEBUG: Log old value from Figma
+      console.log('[DEBUG] "' + token.name + '" - OLD from Figma:',
+        'rgb(' + Math.round(oldFigmaValue.r * 255) + ', ' + Math.round(oldFigmaValue.g * 255) + ', ' + Math.round(oldFigmaValue.b * 255) + ')');
+
       // RGB型の場合、W3C DTCG形式に変換
       if (oldFigmaValue && typeof oldFigmaValue === 'object' && 'r' in oldFigmaValue) {
         oldValue = {
@@ -95,11 +100,28 @@ export async function createOrUpdateVariable(
           components: [oldFigmaValue.r, oldFigmaValue.g, oldFigmaValue.b],
           alpha: oldFigmaValue.a !== undefined ? oldFigmaValue.a : 1
         };
+
+        // DEBUG: Log captured old value
+        console.log('[DEBUG] "' + token.name + '" - Captured OLD:',
+          'rgb(' + Math.round(oldValue.components[0] * 255) + ', ' + Math.round(oldValue.components[1] * 255) + ', ' + Math.round(oldValue.components[2] * 255) + ')');
       }
+    }
+
+    // DEBUG: Log new value from token
+    if (token.type === 'color' && token.value.components) {
+      console.log('[DEBUG] "' + token.name + '" - NEW from JSON:',
+        'rgb(' + Math.round(token.value.components[0] * 255) + ', ' + Math.round(token.value.components[1] * 255) + ', ' + Math.round(token.value.components[2] * 255) + ')');
     }
 
     // 更新
     const variable = updateVariable(existingVariable, token, modeId);
+
+    // DEBUG: Verify what we're returning
+    if (oldValue) {
+      console.log('[DEBUG] "' + token.name + '" - Returning oldValue:',
+        'rgb(' + Math.round(oldValue.components[0] * 255) + ', ' + Math.round(oldValue.components[1] * 255) + ', ' + Math.round(oldValue.components[2] * 255) + ')');
+    }
+
     return { variable, isNew: false, oldValue: oldValue };
   } else {
     // 新規作成

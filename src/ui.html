@@ -548,7 +548,6 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex-direction: row-reverse;
     }
 
     .color-swatch {
@@ -1370,6 +1369,16 @@
         if (!token.isNew && token.oldValue) {
           const oldColor = srgbToCss(token.oldValue);
           const oldText = formatColorValue(token.oldValue);
+
+          // DEBUG: Log what UI will display
+          console.log(`[DEBUG-UI] "${token.name}":`, {
+            LEFT: `${oldText} (from token.oldValue)`,
+            RIGHT: `${token.value} (from token.value)`,
+            oldColor: oldColor,
+            newColor: color,
+            resolvedValue: token.resolvedValue
+          });
+
           valueHTML = `
             <span class="token-value color">
               <span class="color-swatch" style="background: ${oldColor}"></span>
