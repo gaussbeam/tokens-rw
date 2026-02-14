@@ -1,0 +1,13 @@
+{
+  "color": {
+    "test": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1, 0, 0],
+        "alpha": 1
+      },
+      "$description": "Pure red for testing color diff display"
+    }
+  }
+}
