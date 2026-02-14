@@ -1,0 +1,14 @@
+{
+  "name": "w3c-token-importer",
+  "version": "1.0.0",
+  "description": "Figma plugin to import W3C DTCG design tokens as Figma Variables",
+  "scripts": {
+    "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020 && cp src/ui.html dist/ui.html",
+    "watch": "npm run build -- --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@figma/plugin-typings": "^1.90.0",
+    "esbuild": "^0.19.0"
+  }
+}
