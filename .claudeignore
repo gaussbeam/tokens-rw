@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Build output
+dist/
+
+# Test coverage
+coverage/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Claude AI
+.claude/plans/
+
+# Archive (historical documentation, not needed for current context)
+docs/archive/
+
+# Test files (error test tokens, not needed for general context)
+tokens/invalid/
