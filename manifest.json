@@ -1,6 +1,6 @@
 {
-  "name": "W3C Token Importer",
-  "id": "w3c-token-importer",
+  "name": "Tokens R/W",
+  "id": "tokens-rw",
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/ui.html",

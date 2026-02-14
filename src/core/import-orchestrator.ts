@@ -1,7 +1,15 @@
 // Import orchestration logic - extracted from code.ts
 
 import { parseW3CTokens } from '../parsers/w3c-parser';
-import { TokenFile } from '../parsers/types';
+import { TokenFile, DetailedError } from '../parsers/types';
+import {
+  validateJSON,
+  validateTokenStructure,
+  validateTokenType,
+  validateColorValue,
+  validateReferenceFormat,
+  createWarning
+} from '../parsers/validator';
 import { createOrGetCollection } from '../figma/collection-creator';
 import { createOrUpdateVariable } from '../figma/variable-creator';
 import { VariableIdRegistry } from '../figma/variable-id-registry';
@@ -13,10 +21,17 @@ export interface ImportOptions {
   onProgress?: (phase: 'parse' | 'create' | 'alias', current: number, total: number) => void;
 }
 
-export interface ImportError {
-  type: string;
-  message: string;
-  tokenPath?: string;
+// Extended ImportError to match DetailedError structure for better error reporting
+export interface ImportError extends Omit<DetailedError, 'context'> {
+  context?: {
+    fileName?: string;
+    tokenPath?: string;
+    tokenName?: string;
+    collectionName?: string;
+    expectedType?: string;
+    actualType?: string;
+    actualValue?: any;
+  };
 }
 
 export interface ImportResultToken {
@@ -59,7 +74,7 @@ export interface ImportResult {
 export async function importTokens(options: ImportOptions): Promise<ImportResult> {
   const errors: ImportError[] = [];
 
-  console.log('=== W3C Token Importer ===');
+  console.log('=== Token Importer ===');
   console.log(`Loaded ${options.files.length} file(s)`);
 
   // Sort files: primitive-* first
@@ -95,7 +110,7 @@ export async function importTokens(options: ImportOptions): Promise<ImportResult
 }
 
 /**
- * Parse all token files
+ * Parse all token files with validation
  */
 function parseFiles(
   files: Array<{ name: string; content: any }>,
@@ -105,24 +120,172 @@ function parseFiles(
 
   for (const file of files) {
     try {
-      const tokenFile = parseW3CTokens(file.content, file.name);
-      tokenFiles.push(tokenFile);
+      // Step 1: Validate JSON structure
+      const jsonContent = typeof file.content === 'string'
+        ? file.content
+        : JSON.stringify(file.content);
 
-      console.log(`\nParsed ${file.name}:`);
-      console.log(`  Collection: ${tokenFile.collectionName}`);
-      console.log(`  Tokens: ${tokenFile.tokens.length}`);
-      console.log(`  References: ${tokenFile.tokens.filter(t => t.isReference).length}`);
-      console.log(`  Direct values: ${tokenFile.tokens.filter(t => !t.isReference).length}`);
+      const jsonValidation = validateJSON(jsonContent, file.name);
+
+      // Convert validation errors to ImportError format
+      for (const err of jsonValidation.errors) {
+        errors.push({
+          severity: err.severity,
+          type: err.type,
+          message: err.message,
+          context: err.context,
+          timestamp: err.timestamp
+        });
+      }
+
+      // If JSON validation failed fatally, skip this file
+      if (!jsonValidation.isValid) {
+        const hasFatalError = jsonValidation.errors.some(e => e.severity === 'fatal');
+        if (hasFatalError) {
+          console.error(`Skipping ${file.name} due to fatal JSON errors`);
+          continue;
+        }
+      }
+
+      // Step 2: Parse tokens
+      const parsedContent = typeof file.content === 'string'
+        ? JSON.parse(file.content)
+        : file.content;
+
+      // Handle multi-collection files (merged exports)
+      // Each root key is a collection name
+      const rootKeys = Object.keys(parsedContent);
+      console.log(`\nProcessing ${file.name} with ${rootKeys.length} collection(s)`);
+
+      for (const collectionKey of rootKeys) {
+        // Create a single-collection JSON for parseW3CTokens
+        const singleCollectionJson = {
+          [collectionKey]: parsedContent[collectionKey]
+        };
+
+        const tokenFile = parseW3CTokens(singleCollectionJson, file.name);
+
+        // Step 3: Validate each token
+        let validTokenCount = 0;
+        let skippedTokenCount = 0;
+
+        for (const token of tokenFile.tokens) {
+          const tokenValidation = validateToken(token, file.name);
+
+          if (tokenValidation.errors.length > 0) {
+            // Add validation errors
+            for (const err of tokenValidation.errors) {
+              errors.push({
+                severity: err.severity,
+                type: err.type,
+                message: err.message,
+                context: err.context,
+                timestamp: err.timestamp
+              });
+            }
+
+            // Skip token if there are non-warning errors
+            const hasCriticalError = tokenValidation.errors.some(
+              e => e.severity === 'error' || e.severity === 'fatal'
+            );
+            if (hasCriticalError) {
+              skippedTokenCount++;
+              continue;
+            }
+          }
+
+          validTokenCount++;
+        }
+
+        // Only add tokenFile if it has valid tokens
+        if (validTokenCount > 0) {
+          // Filter out tokens that had critical errors
+          const validTokens = tokenFile.tokens.filter(token => {
+            const tokenValidation = validateToken(token, file.name);
+            const hasCriticalError = tokenValidation.errors.some(
+              e => e.severity === 'error' || e.severity === 'fatal'
+            );
+            return !hasCriticalError;
+          });
+
+          tokenFile.tokens = validTokens;
+          tokenFiles.push(tokenFile);
+
+          console.log(`  Collection: ${tokenFile.collectionName}`);
+          console.log(`    Tokens: ${validTokenCount} (${skippedTokenCount} skipped due to errors)`);
+          console.log(`    References: ${tokenFile.tokens.filter(t => t.isReference).length}`);
+          console.log(`    Direct values: ${tokenFile.tokens.filter(t => !t.isReference).length}`);
+        } else {
+          console.error(`  Skipping collection ${collectionKey}: no valid tokens found`);
+        }
+      }
+
     } catch (error) {
       console.error(`Failed to parse ${file.name}:`, error);
       errors.push({
+        severity: 'fatal',
         type: 'PARSE_FAILED',
-        message: `Failed to parse ${file.name}: ${(error as Error).message}`
+        message: `Failed to parse ${file.name}: ${(error as Error).message}`,
+        context: { fileName: file.name },
+        timestamp: new Date().toISOString()
       });
     }
   }
 
   return tokenFiles;
+}
+
+/**
+ * Validate a single token
+ */
+function validateToken(token: any, fileName: string): { errors: DetailedError[] } {
+  const errors: DetailedError[] = [];
+
+  // Build token object for structure validation
+  const tokenObj = {
+    $type: token.type,
+    $value: token.value,
+    $description: token.description
+  };
+
+  // Validate token structure
+  const structureResult = validateTokenStructure(tokenObj, token.path);
+  if (!structureResult.isValid) {
+    errors.push(...structureResult.errors);
+    return { errors };
+  }
+
+  // Validate token type
+  const typeResult = validateTokenType(token.type, token.path);
+  if (!typeResult.isValid) {
+    errors.push(...typeResult.errors);
+    // Continue to validate value even if type is unsupported
+  }
+
+  // Validate token value based on type
+  if (token.type === 'color') {
+    // For references, validate reference format
+    if (token.isReference && typeof token.value === 'string') {
+      const refResult = validateReferenceFormat(token.value, token.path);
+      if (!refResult.isValid) {
+        errors.push(...refResult.errors);
+      }
+    } else {
+      // For direct values, validate color format
+      const colorResult = validateColorValue(token.value, token.path);
+      if (!colorResult.isValid) {
+        errors.push(...colorResult.errors);
+      }
+    }
+  } else if (token.isReference && typeof token.value === 'string') {
+    // Validate reference format for non-color types
+    const refResult = validateReferenceFormat(token.value, token.path);
+    if (!refResult.isValid) {
+      errors.push(...refResult.errors);
+    }
+  }
+
+  return { errors };
 }
 
 /**
@@ -140,9 +303,19 @@ async function processVariables(
   const resultCollections: ImportResultCollection[] = [];
   const fileNameMap = new Map<string, string>();
 
-  for (let i = 0; i < originalFiles.length; i++) {
-    if (i < tokenFiles.length) {
-      fileNameMap.set(tokenFiles[i].collectionName, originalFiles[i].name);
+  // Map tokenFiles to their source files
+  // Multiple collections from the same file should map to the same fileName
+  for (const tokenFile of tokenFiles) {
+    // Find the source file that contains this collection
+    for (const originalFile of originalFiles) {
+      const parsedContent = typeof originalFile.content === 'string'
+        ? JSON.parse(originalFile.content)
+        : originalFile.content;
+
+      if (parsedContent[tokenFile.collectionName]) {
+        fileNameMap.set(tokenFile.collectionName, originalFile.name);
+        break;
+      }
     }
   }
 
@@ -156,8 +329,11 @@ async function processVariables(
     const collection = await createOrGetCollection(tokenFile.collectionName);
     if (!collection) {
       errors.push({
+        severity: 'fatal',
         type: 'COLLECTION_CREATION_FAILED',
-        message: `Failed to create collection: ${tokenFile.collectionName}`
+        message: `Failed to create collection: ${tokenFile.collectionName}`,
+        context: { collectionName: tokenFile.collectionName },
+        timestamp: new Date().toISOString()
       });
       continue;
     }
@@ -181,6 +357,16 @@ async function processVariables(
           updateStats.created++;
         } else {
           updateStats.updated++;
+          // Add warning for overwritten variable
+          errors.push(createWarning(
+            'VARIABLE_OVERWRITTEN',
+            `Variable "${token.name}" was overwritten`,
+            {
+              tokenPath: token.path,
+              tokenName: token.name,
+              collectionName: tokenFile.collectionName
+            }
+          ));
         }
 
         // Set scopes
@@ -225,9 +411,15 @@ async function processVariables(
         const errorMessage = error instanceof Error ? error.message : String(error);
         console.error(`  Failed to process variable ${token.name}: ${errorMessage}`);
         errors.push({
+          severity: 'error',
           type: 'VARIABLE_CREATION_FAILED',
           message: `Failed to create variable ${token.name}: ${errorMessage}`,
-          tokenPath: token.path
+          context: {
+            tokenPath: token.path,
+            tokenName: token.name,
+            collectionName: tokenFile.collectionName
+          },
+          timestamp: new Date().toISOString()
         });
       }
     }
@@ -240,19 +432,21 @@ async function processVariables(
 
     // Collect collection result
     const fileName = fileNameMap.get(tokenFile.collectionName);
-    if (fileName) {
-      resultCollections.push({
-        collectionName: tokenFile.collectionName,
-        fileName: fileName,
-        tokens: resultTokens,
-        stats: {
-          created: updateStats.created,
-          updated: updateStats.updated,
-          totalDirect: directCount,
-          totalReference: refCount
-        }
-      });
+    if (!fileName) {
+      console.warn(`Warning: Could not find source file for collection ${tokenFile.collectionName}`);
     }
+
+    resultCollections.push({
+      collectionName: tokenFile.collectionName,
+      fileName: fileName || 'unknown',
+      tokens: resultTokens,
+      stats: {
+        created: updateStats.created,
+        updated: updateStats.updated,
+        totalDirect: directCount,
+        totalReference: refCount
+      }
+    });
   }
 
   return resultCollections;
@@ -290,9 +484,15 @@ async function resolveAllAliases(
       const variableId = registry.get(tokenFile.collectionName, token.name);
       if (!variableId) {
         errors.push({
+          severity: 'error',
           type: 'VARIABLE_NOT_FOUND',
           message: `Variable not found in registry: ${token.path}`,
-          tokenPath: token.path
+          context: {
+            tokenPath: token.path,
+            tokenName: token.name,
+            collectionName: tokenFile.collectionName
+          },
+          timestamp: new Date().toISOString()
         });
         continue;
       }
@@ -301,9 +501,15 @@ async function resolveAllAliases(
       const variable = await figma.variables.getVariableByIdAsync(variableId);
       if (!variable) {
         errors.push({
+          severity: 'error',
           type: 'VARIABLE_NOT_FOUND',
           message: `Variable not found by ID: ${variableId}`,
-          tokenPath: token.path
+          context: {
+            tokenPath: token.path,
+            tokenName: token.name,
+            collectionName: tokenFile.collectionName
+          },
+          timestamp: new Date().toISOString()
         });
         continue;
       }
@@ -312,9 +518,16 @@ async function resolveAllAliases(
       const aliasResult = resolveAlias(token.value, registry);
       if ('error' in aliasResult) {
         errors.push({
+          severity: 'error',
           type: 'REFERENCE_NOT_FOUND',
           message: aliasResult.error,
-          tokenPath: token.path
+          context: {
+            tokenPath: token.path,
+            tokenName: token.name,
+            collectionName: tokenFile.collectionName,
+            actualValue: token.value
+          },
+          timestamp: new Date().toISOString()
         });
         continue;
       }
@@ -336,9 +549,15 @@ async function resolveAllAliases(
         }
       } catch (error) {
         errors.push({
+          severity: 'error',
           type: 'ALIAS_SETTING_FAILED',
           message: `Failed to set alias for ${token.name}: ${(error as Error).message}`,
-          tokenPath: token.path
+          context: {
+            tokenPath: token.path,
+            tokenName: token.name,
+            collectionName: tokenFile.collectionName
+          },
+          timestamp: new Date().toISOString()
         });
       }
     }

@@ -4,7 +4,7 @@ import { ParsedToken, TokenFile } from '../parsers/types';
 import { figmaTypeToToken } from './type-system';
 
 export interface ExtractionOptions {
-  collections?: string[];  // Filter by collection names
+  collections?: string[];  // Filter by collection IDs or names
   includeScopes?: boolean; // Export scope info (non-standard extension)
 }
 
@@ -20,9 +20,13 @@ export async function extractVariables(
   const results: TokenFile[] = [];
 
   for (const collection of collections) {
-    // Filter by collection names if specified
-    if (options.collections && !options.collections.includes(collection.name)) {
-      continue;
+    // Filter by collection IDs or names if specified
+    if (options.collections && options.collections.length > 0) {
+      const isIncluded = options.collections.includes(collection.id) ||
+                         options.collections.includes(collection.name);
+      if (!isIncluded) {
+        continue;
+      }
     }
 
     const tokens: ParsedToken[] = [];

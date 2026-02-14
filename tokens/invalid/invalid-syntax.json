@@ -1,0 +1,7 @@
+{
+  "test-collection": {
+    "token": {
+      "$type": "color"
+      "$value": "#ff0000"
+    }
+  }

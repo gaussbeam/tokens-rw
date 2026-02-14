@@ -1,0 +1,62 @@
+{
+  "test-nested-primitive": {
+    "$description": "Collection: test-nested-primitive (Nested structure test)",
+    "color": {
+      "red": {
+        "100": {
+          "$description": "Deep red",
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.8, 0.1, 0.1],
+            "alpha": 1
+          }
+        },
+        "50": {
+          "$description": "Light red",
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [1, 0.5, 0.5],
+            "alpha": 1
+          }
+        }
+      },
+      "blue": {
+        "100": {
+          "$description": "Deep blue",
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.1, 0.2, 0.8],
+            "alpha": 1
+          }
+        },
+        "50": {
+          "$description": "Light blue",
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.5, 0.7, 1],
+            "alpha": 1
+          }
+        }
+      }
+    },
+    "size": {
+      "$type": "number",
+      "small": {
+        "$description": "Small size",
+        "$value": 8
+      },
+      "medium": {
+        "$description": "Medium size",
+        "$value": 16
+      },
+      "large": {
+        "$description": "Large size",
+        "$value": 24
+      }
+    }
+  }
+}

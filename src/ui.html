@@ -2,13 +2,69 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>W3C Token Importer</title>
+  <title>Tokens R/W</title>
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      padding: 16px;
+      padding: 0;
       margin: 0;
       font-size: 14px;
+      background: white;
+    }
+
+    /* タブナビゲーション */
+    .tab-nav {
+      display: flex;
+      border-bottom: 2px solid #e0e0e0;
+      background: white;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .tab-button {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+    }
+
+    .tab-button:hover {
+      color: #333;
+      background: #f9f9f9;
+    }
+
+    .tab-button.active {
+      color: #0066FF;
+      border-bottom-color: #0066FF;
+      background: white;
+    }
+
+    /* タブコンテンツ */
+    .tab-content {
+      display: none;
+      padding: 16px;
+      animation: fadeIn 0.2s;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     h2 {
@@ -20,8 +76,144 @@
     p {
       color: #666;
       margin: 0 0 16px 0;
+      font-size: 13px;
     }
 
+    /* エラー表示セクション */
+    .error-section {
+      margin: 16px 0;
+      border-radius: 4px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .error-section.visible {
+      display: block;
+    }
+
+    .error-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #f5f5f5;
+      border-left: 4px solid #999;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .error-header.fatal {
+      background: #f5f5f5;
+      border-left-color: #d32f2f;
+    }
+
+    .error-header.error {
+      background: #f5f5f5;
+      border-left-color: #d32f2f;
+    }
+
+    .error-header.warning {
+      background: #f5f5f5;
+      border-left-color: #ffc107;
+    }
+
+    .error-count {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .error-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      background: white;
+    }
+
+    .error-badge.fatal {
+      background: #d32f2f;
+      color: white;
+    }
+
+    .error-badge.error {
+      background: #d32f2f;
+      color: white;
+    }
+
+    .error-badge.warning {
+      background: #ffc107;
+      color: #333;
+    }
+
+    .error-toggle {
+      font-size: 11px;
+      color: #666;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .error-list {
+      display: none;
+      padding: 12px;
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-top: none;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .error-list.expanded {
+      display: block;
+    }
+
+    .error-item {
+      padding: 8px;
+      margin: 4px 0;
+      border-left: 3px solid #d32f2f;
+      background: #fafafa;
+      font-size: 12px;
+    }
+
+    .error-item.fatal {
+      border-left-color: #d32f2f;
+      background: #fafafa;
+    }
+
+    .error-item.error {
+      border-left-color: #d32f2f;
+      background: #fafafa;
+    }
+
+    .error-item.warning {
+      border-left-color: #ffc107;
+      background: #fafafa;
+    }
+
+    .error-item-type {
+      font-weight: 600;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: #666;
+    }
+
+    .error-item-message {
+      color: #333;
+    }
+
+    .error-item-context {
+      margin-top: 4px;
+      font-size: 10px;
+      color: #999;
+      font-family: 'Monaco', 'Menlo', monospace;
+    }
+
+    /* Import タブ */
     .file-input-wrapper {
       margin-bottom: 16px;
     }
@@ -36,7 +228,7 @@
 
     .file-list {
       margin: 16px 0;
-      max-height: 200px;
+      max-height: 150px;
       overflow-y: auto;
     }
 
@@ -55,6 +247,78 @@
       color: #cc0000;
     }
 
+    /* Export タブ */
+    .collection-selector {
+      margin: 16px 0;
+      padding: 12px;
+      background: #f9f9f9;
+      border-radius: 4px;
+      border: 1px solid #e0e0e0;
+    }
+
+    .collection-selector h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 12px 0;
+    }
+
+    .collection-selector label {
+      display: block;
+      padding: 6px 8px;
+      margin: 4px 0;
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: 3px;
+      transition: background 0.1s;
+    }
+
+    .collection-selector label:hover {
+      background: white;
+    }
+
+    .collection-selector input[type="checkbox"] {
+      margin-right: 8px;
+    }
+
+    .collection-count {
+      font-size: 11px;
+      color: #666;
+      margin-left: 8px;
+    }
+
+    .export-options {
+      margin: 16px 0;
+    }
+
+    .export-options h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 8px 0;
+    }
+
+    .option-group {
+      margin: 12px 0;
+    }
+
+    .option-group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 6px;
+    }
+
+    .export-options label {
+      display: block;
+      margin: 6px 0;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .export-options input[type="radio"] {
+      margin-right: 6px;
+    }
+
+    /* ボタン */
     button {
       width: 100%;
       padding: 12px;
@@ -67,68 +331,101 @@
       transition: background-color 0.2s;
     }
 
-    #import-btn {
+    button:disabled {
+      background: #ccc !important;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .btn-primary {
       background: #0066FF;
       color: white;
     }
 
-    #import-btn:hover {
+    .btn-primary:hover:not(:disabled) {
       background: #0052CC;
     }
 
-    #import-btn:disabled {
-      background: #ccc;
-      cursor: not-allowed;
+    .btn-success {
+      background: #00AA45;
+      color: white;
     }
 
-    #cancel-btn {
+    .btn-success:hover:not(:disabled) {
+      background: #008836;
+    }
+
+    .btn-secondary {
       background: #f0f0f0;
       color: #333;
     }
 
-    #cancel-btn:hover {
+    .btn-secondary:hover {
       background: #e0e0e0;
     }
 
-    /* 結果表示画面 */
-    #result-screen {
+    /* 結果表示 */
+    .result-container {
+      margin-top: 16px;
+      padding: 12px;
+      background: #f5f5f5;
+      border-radius: 4px;
       display: none;
     }
 
-    .summary {
-      background: #f5f5f5;
-      padding: 12px;
-      border-radius: 4px;
-      margin-bottom: 16px;
+    .result-container.visible {
+      display: block;
     }
 
-    .summary-item {
-      display: flex;
-      justify-content: space-between;
-      padding: 4px 0;
-      font-size: 13px;
+    .result-summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
-    .summary-item .label {
+    .result-stat {
+      padding: 8px;
+      background: white;
+      border-radius: 3px;
+      text-align: center;
+    }
+
+    .result-stat-label {
+      font-size: 11px;
       color: #666;
+      margin-bottom: 4px;
     }
 
-    .summary-item .value {
+    .result-stat-value {
+      font-size: 20px;
       font-weight: 600;
       color: #0066FF;
     }
 
-    /* コレクション */
+    .result-message {
+      padding: 12px;
+      background: white;
+      border-radius: 4px;
+      margin-top: 12px;
+      text-align: center;
+      font-size: 13px;
+      color: #00AA45;
+      font-weight: 500;
+    }
+
+    /* Collections表示 */
     .collection {
-      margin-bottom: 16px;
+      margin: 12px 0;
       border: 1px solid #e0e0e0;
       border-radius: 4px;
       overflow: hidden;
+      background: white;
     }
 
     .collection-header {
       background: #f9f9f9;
-      padding: 12px;
+      padding: 10px 12px;
       font-weight: 600;
       border-bottom: 1px solid #e0e0e0;
       font-size: 13px;
@@ -148,9 +445,8 @@
       margin-left: 8px;
     }
 
-    /* トークンリスト */
     .token-list {
-      max-height: 300px;
+      max-height: 200px;
       overflow-y: auto;
     }
 
@@ -217,126 +513,220 @@
       flex-shrink: 0;
     }
 
-    /* Export section */
-    .export-section {
-      background: #f5f5f5;
-      padding: 12px;
-      border-radius: 4px;
-      margin-top: 16px;
-      margin-bottom: 16px;
+    /* ローディング表示 */
+    .loading {
+      display: none;
+      text-align: center;
+      padding: 16px;
+      color: #666;
+      font-size: 13px;
     }
 
-    .export-section h3 {
-      font-size: 14px;
-      font-weight: 600;
-      margin: 0 0 8px 0;
-    }
-
-    .export-options {
-      margin-bottom: 12px;
-    }
-
-    .export-options label {
+    .loading.visible {
       display: block;
-      margin: 6px 0;
-      font-size: 12px;
-      cursor: pointer;
     }
 
-    .export-options input[type="radio"] {
-      margin-right: 6px;
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #0066FF;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
     }
 
-    #export-btn {
-      background: #00AA45;
-      color: white;
-      margin-top: 0;
-    }
-
-    #export-btn:hover {
-      background: #008836;
-    }
-
-    #close-btn {
-      background: #f0f0f0;
-      color: #333;
-    }
-
-    #close-btn:hover {
-      background: #e0e0e0;
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
   </style>
 </head>
 <body>
-  <!-- インポート画面 -->
-  <div id="import-screen">
-    <h2>W3C Token Importer</h2>
+  <!-- タブナビゲーション -->
+  <div class="tab-nav">
+    <button class="tab-button active" data-tab="import">Import</button>
+    <button class="tab-button" data-tab="export">Export</button>
+  </div>
+
+  <!-- Import タブ -->
+  <div id="import-tab" class="tab-content active">
+    <h2>Import Tokens</h2>
     <p>W3C DTCG形式のJSONファイルを選択してください</p>
 
+    <!-- ファイル選択 -->
     <div class="file-input-wrapper">
       <input type="file" id="file-input" accept=".json" multiple />
     </div>
 
     <div id="file-list" class="file-list"></div>
 
-    <button id="import-btn" disabled>Variablesをインポート</button>
-    <button id="cancel-btn">キャンセル</button>
+    <!-- エラー表示 -->
+    <div id="import-errors" class="error-section">
+      <div class="error-header">
+        <span class="error-count">
+          <span id="import-error-icon">⚠️</span>
+          <span id="import-error-text">0 errors</span>
+        </span>
+        <button class="error-toggle">詳細を表示</button>
+      </div>
+      <div class="error-list"></div>
+    </div>
+
+    <!-- インポートボタン -->
+    <button id="import-btn" class="btn-primary" disabled>Variablesをインポート</button>
+
+    <!-- ローディング -->
+    <div id="import-loading" class="loading">
+      <span class="spinner"></span> インポート中...
+    </div>
+
+    <!-- 結果表示 -->
+    <div id="import-result" class="result-container">
+      <div class="result-summary">
+        <div class="result-stat">
+          <div class="result-stat-label">合計</div>
+          <div id="import-total" class="result-stat-value">0</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-label">新規作成</div>
+          <div id="import-created" class="result-stat-value">0</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-label">更新</div>
+          <div id="import-updated" class="result-stat-value">0</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-label">Alias</div>
+          <div id="import-aliases" class="result-stat-value">0</div>
+        </div>
+      </div>
+
+      <!-- コレクション詳細 -->
+      <div id="import-collections"></div>
+
+      <div class="result-message">✓ インポートが完了しました</div>
+    </div>
   </div>
 
-  <!-- 結果表示画面 -->
-  <div id="result-screen" style="display: none;">
-    <h2>インポート結果</h2>
+  <!-- Export タブ -->
+  <div id="export-tab" class="tab-content">
+    <h2>Export Tokens</h2>
+    <p>Figma Variablesを W3C DTCG形式でエクスポート</p>
 
-    <!-- サマリー -->
-    <div class="summary">
-      <div class="summary-item">
-        <span class="label">合計:</span>
-        <span id="total-variables" class="value">0</span>
-      </div>
-      <div class="summary-item">
-        <span class="label">新規作成:</span>
-        <span id="total-created" class="value">0</span>
-      </div>
-      <div class="summary-item">
-        <span class="label">更新:</span>
-        <span id="total-updated" class="value">0</span>
-      </div>
-      <div class="summary-item">
-        <span class="label">Alias設定:</span>
-        <span id="aliases-set" class="value">0</span>
+    <!-- Collection選択 -->
+    <div class="collection-selector">
+      <h3>エクスポートするCollection</h3>
+      <div id="collection-list">
+        <div style="text-align: center; color: #999; padding: 12px; font-size: 12px;">
+          コレクションを読み込んでいます...
+        </div>
       </div>
     </div>
 
-    <!-- コレクション詳細 -->
-    <div id="collections-container"></div>
+    <!-- エクスポートオプション -->
+    <div class="export-options">
+      <h3>エクスポートオプション</h3>
 
-    <!-- Export セクション -->
-    <div class="export-section">
-      <h3>エクスポート</h3>
-      <div class="export-options">
+      <div class="option-group">
+        <div class="option-group-title">色形式</div>
         <label>
-          <input type="radio" name="color-format" value="hex" checked> HEX形式 (#RRGGBB)
+          <input type="radio" name="color-format" value="srgb" checked> sRGB形式 (W3Cオブジェクト)
         </label>
         <label>
-          <input type="radio" name="color-format" value="srgb"> sRGB形式 (W3Cオブジェクト)
+          <input type="radio" name="color-format" value="hex"> HEX形式 (#RRGGBB)
         </label>
       </div>
-      <button id="export-btn">変数をエクスポート</button>
+
+      <div class="option-group">
+        <div class="option-group-title">構造</div>
+        <label>
+          <input type="radio" name="grouping" value="auto" checked> ネスト構造 (推奨)
+        </label>
+        <label>
+          <input type="radio" name="grouping" value="flat"> フラット構造
+        </label>
+      </div>
     </div>
 
-    <!-- 閉じるボタン -->
-    <button id="close-btn">閉じる</button>
+    <!-- エラー表示 -->
+    <div id="export-errors" class="error-section">
+      <div class="error-header">
+        <span class="error-count">
+          <span id="export-error-icon">⚠️</span>
+          <span id="export-error-text">0 errors</span>
+        </span>
+        <button class="error-toggle">詳細を表示</button>
+      </div>
+      <div class="error-list"></div>
+    </div>
+
+    <!-- エクスポートボタン -->
+    <button id="export-btn" class="btn-success" disabled>変数をエクスポート</button>
+
+    <!-- ローディング -->
+    <div id="export-loading" class="loading">
+      <span class="spinner"></span> エクスポート中...
+    </div>
+
+    <!-- 結果表示 -->
+    <div id="export-result" class="result-container">
+      <div class="result-message">✓ エクスポートが完了しました</div>
+    </div>
   </div>
+
 
   <script>
-    let loadedFiles = [];
+    // State management
+    const state = {
+      import: {
+        files: [],
+        errors: [],
+        result: null
+      },
+      export: {
+        collections: [],
+        selectedCollections: [],
+        errors: [],
+        result: null
+      }
+    };
 
+    // Tab switching
+    document.querySelectorAll('.tab-button').forEach(button => {
+      button.addEventListener('click', () => {
+        const tabName = button.dataset.tab;
+        switchTab(tabName);
+      });
+    });
+
+    function switchTab(tabName) {
+      // Update buttons
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+
+      // Update content
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.toggle('active', content.id === `${tabName}-tab`);
+      });
+
+      // Load collections when switching to export tab
+      if (tabName === 'export' && state.export.collections.length === 0) {
+        loadCollections();
+      }
+    }
+
+    // Import tab functionality
     const fileInput = document.getElementById('file-input');
     const fileList = document.getElementById('file-list');
     const importBtn = document.getElementById('import-btn');
 
     fileInput.addEventListener('change', async (e) => {
-      loadedFiles = [];
+      state.import.files = [];
+      state.import.errors = [];
       fileList.innerHTML = '';
 
       if (e.target.files.length === 0) {
@@ -349,7 +739,7 @@
           const content = await file.text();
           const json = JSON.parse(content);
 
-          loadedFiles.push({
+          state.import.files.push({
             name: file.name,
             content: json
           });
@@ -366,168 +756,326 @@
         }
       }
 
-      importBtn.disabled = loadedFiles.length === 0;
+      importBtn.disabled = state.import.files.length === 0;
+      updateImportErrors();
     });
 
     importBtn.onclick = () => {
-      if (loadedFiles.length === 0) {
+      if (state.import.files.length === 0) {
         alert('先にJSONファイルを選択してください');
         return;
       }
 
+      document.getElementById('import-loading').classList.add('visible');
+      importBtn.disabled = true;
+
       parent.postMessage({
         pluginMessage: {
           type: 'import-tokens',
-          files: loadedFiles
+          files: state.import.files
         }
       }, '*');
     };
 
-    document.getElementById('cancel-btn').onclick = () => {
+    // Export tab functionality
+    function loadCollections() {
+      console.log('UI: Requesting collections...');
       parent.postMessage({
-        pluginMessage: { type: 'cancel' }
+        pluginMessage: { type: 'load-collections' }
       }, '*');
-    };
-
-    // メッセージ受信
-    window.addEventListener('message', (event) => {
-      const msg = event.data.pluginMessage;
-
-      if (msg.type === 'import-complete') {
-        showResultScreen(msg.result);
-      }
-
-      if (msg.type === 'export-complete') {
-        handleExportComplete(msg.result);
-      }
-    });
-
-    function showResultScreen(result) {
-      // 画面切り替え
-      document.getElementById('import-screen').style.display = 'none';
-      document.getElementById('result-screen').style.display = 'block';
-
-      // サマリー表示
-      document.getElementById('total-variables').textContent = result.summary.totalVariables;
-      document.getElementById('total-created').textContent = result.summary.totalCreated;
-      document.getElementById('total-updated').textContent = result.summary.totalUpdated;
-      document.getElementById('aliases-set').textContent = result.summary.aliasesSet;
-
-      // コレクション詳細表示
-      const container = document.getElementById('collections-container');
-      container.innerHTML = '';
-
-      for (const collection of result.collections) {
-        const collectionEl = createCollectionElement(collection);
-        container.appendChild(collectionEl);
-      }
     }
 
-    function createCollectionElement(collection) {
-      const div = document.createElement('div');
-      div.className = 'collection';
-
-      // ヘッダー
-      const header = document.createElement('div');
-      header.className = 'collection-header';
-      header.innerHTML = collection.collectionName +
-        '<span class="collection-file">(' + collection.fileName + ')</span>' +
-        '<span class="collection-stats">' +
-        collection.stats.created + '作成, ' + collection.stats.updated + '更新' +
-        '</span>';
-      div.appendChild(header);
-
-      // トークンリスト
-      const tokenList = document.createElement('div');
-      tokenList.className = 'token-list';
-
-      for (const token of collection.tokens) {
-        const tokenEl = createTokenElement(token);
-        tokenList.appendChild(tokenEl);
-      }
-
-      div.appendChild(tokenList);
-      return div;
-    }
-
-    function createTokenElement(token) {
-      const div = document.createElement('div');
-      div.className = 'token-item';
-
-      // バッジ
-      const badge = document.createElement('span');
-      badge.className = 'token-badge ' + (token.isNew ? 'new' : 'updated');
-      badge.textContent = token.isNew ? 'NEW' : 'UPD';
-      div.appendChild(badge);
-
-      // トークン名
-      const name = document.createElement('span');
-      name.className = 'token-name';
-      name.textContent = token.name;
-      div.appendChild(name);
-
-      // 値表示
-      const value = document.createElement('span');
-      value.className = 'token-value';
-
-      // カラートークンでスウォッチを表示する条件
-      const showSwatch = token.type === 'color' && (
-        token.value.startsWith('rgb(') ||
-        (token.resolvedValue && token.resolvedValue.startsWith('rgb('))
-      );
-
-      if (showSwatch) {
-        // カラースウォッチ付き表示
-        value.classList.add('color');
-
-        const swatch = document.createElement('span');
-        swatch.className = 'color-swatch';
-        swatch.style.background = token.resolvedValue || token.value;
-        value.appendChild(swatch);
-
-        const text = document.createElement('span');
-        text.textContent = token.value;
-        value.appendChild(text);
-      } else {
-        // 通常のテキスト表示
-        value.textContent = token.value;
-      }
-
-      div.appendChild(value);
-
-      return div;
-    }
-
-    // Export ボタン
     document.getElementById('export-btn').onclick = () => {
       const colorFormat = document.querySelector('input[name="color-format"]:checked').value;
+      const grouping = document.querySelector('input[name="grouping"]:checked').value;
+      const selectedCollections = Array.from(
+        document.querySelectorAll('input[name="collection"]:checked')
+      ).map(cb => cb.value);
+
+      if (selectedCollections.length === 0) {
+        alert('少なくとも1つのCollectionを選択してください');
+        return;
+      }
+
+      document.getElementById('export-loading').classList.add('visible');
+      document.getElementById('export-btn').disabled = true;
 
       parent.postMessage({
         pluginMessage: {
           type: 'export-tokens',
           options: {
+            collections: selectedCollections,
             colorFormat: colorFormat,
-            grouping: 'auto',
+            grouping: grouping,
             includeMetadata: true
           }
         }
       }, '*');
     };
 
-    // Export完了ハンドラ
-    function handleExportComplete(result) {
-      if (result.errors.length > 0) {
-        alert('エクスポートエラー: ' + result.errors[0].message);
+    // Error display functionality
+    document.querySelectorAll('.error-header').forEach(header => {
+      header.addEventListener('click', () => {
+        const list = header.nextElementSibling;
+        const toggle = header.querySelector('.error-toggle');
+        const isExpanded = list.classList.contains('expanded');
+
+        list.classList.toggle('expanded');
+        toggle.textContent = isExpanded ? '詳細を表示' : '詳細を隠す';
+      });
+    });
+
+    function updateImportErrors() {
+      const section = document.getElementById('import-errors');
+      const icon = document.getElementById('import-error-icon');
+      const text = document.getElementById('import-error-text');
+      const list = section.querySelector('.error-list');
+      const header = section.querySelector('.error-header');
+
+      const errors = state.import.errors;
+
+      if (errors.length === 0) {
+        section.classList.remove('visible');
         return;
       }
 
-      // ファイルをダウンロード
-      for (const file of result.files) {
-        downloadFile(file.fileName, file.content);
+      const fatalCount = errors.filter(e => e.severity === 'fatal').length;
+      const errorCount = errors.filter(e => e.severity === 'error').length;
+      const warningCount = errors.filter(e => e.severity === 'warning').length;
+
+      // Update header
+      section.classList.add('visible');
+      header.className = 'error-header';
+      if (fatalCount > 0) header.classList.add('fatal');
+
+      // Update text
+      const parts = [];
+      if (fatalCount > 0) parts.push(`${fatalCount} fatal`);
+      if (errorCount > 0) parts.push(`${errorCount} errors`);
+      if (warningCount > 0) parts.push(`${warningCount} warnings`);
+
+      icon.textContent = fatalCount > 0 ? '❌' : errorCount > 0 ? '⚠️' : '⚡';
+      text.innerHTML = parts.map((part, i) => {
+        const severity = part.includes('fatal') ? 'fatal' : part.includes('error') ? 'error' : 'warning';
+        return `<span class="error-badge ${severity}">${part}</span>`;
+      }).join(' ');
+
+      // Update list
+      list.innerHTML = errors.map(err => `
+        <div class="error-item ${err.severity}">
+          <div class="error-item-type">${err.type}</div>
+          <div class="error-item-message">${err.message}</div>
+          ${err.context ? `<div class="error-item-context">${formatErrorContext(err.context)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function updateExportErrors() {
+      const section = document.getElementById('export-errors');
+      const icon = document.getElementById('export-error-icon');
+      const text = document.getElementById('export-error-text');
+      const list = section.querySelector('.error-list');
+      const header = section.querySelector('.error-header');
+
+      const errors = state.export.errors;
+
+      if (errors.length === 0) {
+        section.classList.remove('visible');
+        return;
+      }
+
+      const fatalCount = errors.filter(e => e.severity === 'fatal').length;
+      const errorCount = errors.filter(e => e.severity === 'error').length;
+      const warningCount = errors.filter(e => e.severity === 'warning').length;
+
+      section.classList.add('visible');
+      header.className = 'error-header';
+      if (fatalCount > 0) header.classList.add('fatal');
+
+      const parts = [];
+      if (fatalCount > 0) parts.push(`${fatalCount} fatal`);
+      if (errorCount > 0) parts.push(`${errorCount} errors`);
+      if (warningCount > 0) parts.push(`${warningCount} warnings`);
+
+      icon.textContent = fatalCount > 0 ? '❌' : errorCount > 0 ? '⚠️' : '⚡';
+      text.innerHTML = parts.map((part, i) => {
+        const severity = part.includes('fatal') ? 'fatal' : part.includes('error') ? 'error' : 'warning';
+        return `<span class="error-badge ${severity}">${part}</span>`;
+      }).join(' ');
+
+      list.innerHTML = errors.map(err => `
+        <div class="error-item ${err.severity}">
+          <div class="error-item-type">${err.type}</div>
+          <div class="error-item-message">${err.message}</div>
+          ${err.context ? `<div class="error-item-context">${formatErrorContext(err.context)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function formatErrorContext(context) {
+      const parts = [];
+      if (context.fileName) parts.push(`File: ${context.fileName}`);
+      if (context.tokenPath) parts.push(`Path: ${context.tokenPath}`);
+      if (context.collectionName) parts.push(`Collection: ${context.collectionName}`);
+      return parts.join(' • ');
+    }
+
+    // Message handling
+    window.addEventListener('message', (event) => {
+      const msg = event.data.pluginMessage;
+      console.log('UI: Received message:', msg.type);
+
+      if (msg.type === 'import-complete') {
+        handleImportComplete(msg.result);
+      }
+
+      if (msg.type === 'export-complete') {
+        handleExportComplete(msg.result);
+      }
+
+      if (msg.type === 'collections-loaded') {
+        console.log('UI: Collections loaded:', msg.collections);
+        handleCollectionsLoaded(msg.collections);
+      }
+    });
+
+    function handleImportComplete(result) {
+      document.getElementById('import-loading').classList.remove('visible');
+      importBtn.disabled = false;
+
+      state.import.result = result;
+      state.import.errors = result.errors || [];
+
+      // Update errors
+      updateImportErrors();
+
+      // Update result display
+      document.getElementById('import-total').textContent = result.summary.totalVariables;
+      document.getElementById('import-created').textContent = result.summary.totalCreated;
+      document.getElementById('import-updated').textContent = result.summary.totalUpdated;
+      document.getElementById('import-aliases').textContent = result.summary.aliasesSet;
+
+      // Display collections
+      const container = document.getElementById('import-collections');
+      container.innerHTML = result.collections.map(col => createCollectionHTML(col)).join('');
+
+      document.getElementById('import-result').classList.add('visible');
+
+      // Reload collections for export tab
+      state.export.collections = [];
+    }
+
+    function handleExportComplete(result) {
+      document.getElementById('export-loading').classList.remove('visible');
+      document.getElementById('export-btn').disabled = false;
+
+      state.export.result = result;
+      state.export.errors = result.errors || [];
+
+      updateExportErrors();
+
+      if (result.errors.length === 0) {
+        // Download file(s)
+        console.log(`UI: Downloading ${result.files.length} file(s)`);
+        for (const file of result.files) {
+          console.log(`UI: Downloading ${file.fileName}`);
+          downloadFile(file.fileName, file.content);
+        }
+
+        document.getElementById('export-result').classList.add('visible');
+        setTimeout(() => {
+          document.getElementById('export-result').classList.remove('visible');
+        }, 3000);
       }
     }
 
-    // ファイルダウンロード
+    function handleCollectionsLoaded(collections) {
+      console.log('UI: handleCollectionsLoaded called with', collections);
+      state.export.collections = collections;
+
+      const container = document.getElementById('collection-list');
+      console.log('UI: Container element:', container);
+
+      if (!collections || collections.length === 0) {
+        console.log('UI: No collections found');
+        container.innerHTML = '<div style="text-align: center; color: #999; padding: 12px; font-size: 12px;">Collectionが見つかりません</div>';
+        return;
+      }
+
+      console.log(`UI: Rendering ${collections.length} collections`);
+      container.innerHTML = collections.map(col => {
+        console.log(`UI: Rendering collection: ${col.name} (${col.id})`);
+        return `
+          <label>
+            <input type="checkbox" name="collection" value="${col.id}" checked>
+            ${col.name}
+            <span class="collection-count">(${col.variableCount} variables)</span>
+          </label>
+        `;
+      }).join('');
+
+      console.log('UI: Collections rendered');
+
+      // Enable export button
+      document.getElementById('export-btn').disabled = false;
+      console.log('UI: Export button enabled');
+
+      // Add change listener
+      container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const anyChecked = container.querySelector('input[type="checkbox"]:checked') !== null;
+          document.getElementById('export-btn').disabled = !anyChecked;
+        });
+      });
+      console.log('UI: Change listeners added');
+    }
+
+    function createCollectionHTML(collection) {
+      return `
+        <div class="collection">
+          <div class="collection-header">
+            ${collection.collectionName}
+            <span class="collection-file">(${collection.fileName})</span>
+            <span class="collection-stats">${collection.stats.created}作成, ${collection.stats.updated}更新</span>
+          </div>
+          <div class="token-list">
+            ${collection.tokens.map(token => createTokenHTML(token)).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function createTokenHTML(token) {
+      const badge = token.isNew ? 'new' : 'updated';
+      const badgeText = token.isNew ? 'NEW' : 'UPD';
+
+      const showSwatch = token.type === 'color' && (
+        token.value.startsWith('rgb(') ||
+        (token.resolvedValue && token.resolvedValue.startsWith('rgb('))
+      );
+
+      let valueHTML;
+      if (showSwatch) {
+        const color = token.resolvedValue || token.value;
+        valueHTML = `
+          <span class="token-value color">
+            <span class="color-swatch" style="background: ${color}"></span>
+            <span>${token.value}</span>
+          </span>
+        `;
+      } else {
+        valueHTML = `<span class="token-value">${token.value}</span>`;
+      }
+
+      return `
+        <div class="token-item">
+          <span class="token-badge ${badge}">${badgeText}</span>
+          <span class="token-name">${token.name}</span>
+          ${valueHTML}
+        </div>
+      `;
+    }
+
     function downloadFile(fileName, content) {
       const blob = new Blob([content], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -538,12 +1086,8 @@
       URL.revokeObjectURL(url);
     }
 
-    // 閉じるボタン
-    document.getElementById('close-btn').onclick = () => {
-      parent.postMessage({
-        pluginMessage: { type: 'cancel' }
-      }, '*');
-    };
+    // Initialize: Load collections on startup
+    loadCollections();
   </script>
 </body>
 </html>

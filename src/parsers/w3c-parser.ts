@@ -1,10 +1,15 @@
 // W3C DTCG形式のJSONパーサー
+// Supports both nested and flat token structures
 
 import { W3CTokenFile, W3CTokenGroup, W3CToken, ParsedToken, TokenFile } from './types';
 import { isReference } from './reference-parser';
 
 /**
  * W3C形式のJSONをパースし、フラットなトークンリストに変換
+ * Supports both nested and flat token naming conventions:
+ * - Nested: { "color": { "primary": { "light": { "$value": "..." } } } }
+ * - Flat: { "color/primary/light": { "$value": "..." } }
+ *
  * @param json W3C DTCG形式のJSON
  * @param fileName ファイル名
  * @returns パース済みトークンファイル
@@ -22,8 +27,10 @@ export function parseW3CTokens(json: W3CTokenFile, fileName: string): TokenFile 
 
   const tokens: ParsedToken[] = [];
 
-  // トークンを再帰的に走査
+  // トークンを再帰的に走査（ネストとフラット両方に対応）
   traverseTokenGroup(rootGroup, [collectionName], tokens, collectionName);
+
+  console.log(`Parsed ${tokens.length} tokens from ${fileName}`);
 
   return {
     fileName,
@@ -34,6 +41,8 @@ export function parseW3CTokens(json: W3CTokenFile, fileName: string): TokenFile 
 
 /**
  * トークングループを再帰的に走査
+ * Handles both nested groups and flat naming with slashes
+ *
  * @param group トークングループ
  * @param pathPrefix パスのプレフィックス
  * @param result 結果を格納する配列
@@ -68,9 +77,11 @@ function traverseTokenGroup(
       }
 
       // Variable名: Collection名を除いたパス（スラッシュ区切り）
+      // Nested: pathPrefix=["collection", "color", "primary"], key="light" -> "color/primary/light"
+      // Flat: pathPrefix=["collection"], key="color/primary/light" -> "color/primary/light"
       const variableName = [...pathPrefix.slice(1), key].join('/');
 
-      // 完全パス（ドット区切り）
+      // 完全パス（ドット区切り）- デバッグ用
       const fullPath = [...pathPrefix, key].join('.');
 
       result.push({
@@ -84,6 +95,7 @@ function traverseTokenGroup(
       });
     } else if (typeof value === 'object' && value !== null) {
       // グループの場合は再帰
+      // ネスト構造をたどり、最終的にトークンに到達する
       const newInheritedType = (value as any).$type || inheritedType;
       traverseTokenGroup(
         value as W3CTokenGroup,
@@ -102,7 +114,8 @@ function traverseTokenGroup(
  * @returns トークンの場合true
  */
 function isToken(obj: any): obj is W3CToken {
-  return obj && typeof obj === 'object' && '$value' in obj;
+  // $type or $value があればトークンとみなす（バリデーションは後で行う）
+  return obj && typeof obj === 'object' && ('$value' in obj || '$type' in obj);
 }
 
 /**

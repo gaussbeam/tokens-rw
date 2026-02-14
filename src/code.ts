@@ -1,4 +1,4 @@
-// W3C Token Importer/Exporter - Main entry point
+// Tokens R/W - Main entry point
 // Refactored to use orchestrator pattern
 
 import { importTokens, ImportResult } from './core/import-orchestrator';
@@ -26,10 +26,52 @@ figma.ui.onmessage = async (msg) => {
     }
   }
 
+  if (msg.type === 'load-collections') {
+    try {
+      console.log('=== Load Collections Start ===');
+
+      // Load all variable collections
+      const collections = await figma.variables.getLocalVariableCollectionsAsync();
+      console.log(`Found ${collections.length} collections`);
+
+      // Format collection data for UI
+      const collectionData = collections.map((col) => {
+        console.log(`  Processing collection: ${col.name} (${col.id})`);
+        console.log(`    Variables: ${col.variableIds.length}`);
+        return {
+          id: col.id,
+          name: col.name,
+          variableCount: col.variableIds.length
+        };
+      });
+
+      console.log(`Sending ${collectionData.length} collections to UI`);
+      console.log('Collection data:', JSON.stringify(collectionData, null, 2));
+
+      // Send to UI
+      figma.ui.postMessage({
+        type: 'collections-loaded',
+        collections: collectionData
+      });
+
+      console.log('=== Load Collections Complete ===');
+
+    } catch (error) {
+      console.error('Load collections error:', error);
+      console.error('Error stack:', (error as Error).stack);
+      figma.notify(`❌ Collectionの読み込みエラー: ${(error as Error).message}`);
+    }
+  }
+
   if (msg.type === 'export-tokens') {
     try {
+      // Extract collections from options
+      const extractOptions = {
+        collections: msg.options.collections || []
+      };
+
       // Use the export orchestrator
-      const result: ExportResult = await exportTokens({}, msg.options);
+      const result: ExportResult = await exportTokens(extractOptions, msg.options);
 
       // Send result to UI
       figma.ui.postMessage({

@@ -41,3 +41,29 @@ export interface TokenFile {
   collectionName: string;   // Collection名
   tokens: ParsedToken[];    // パース済みトークンリスト
 }
+
+// Error handling types
+
+export type ErrorSeverity = 'fatal' | 'error' | 'warning';
+
+export interface DetailedError {
+  severity: ErrorSeverity;
+  type: string;
+  message: string;
+  context?: {
+    fileName?: string;
+    tokenPath?: string;
+    tokenName?: string;
+    collectionName?: string;
+    lineNumber?: number;
+    expectedType?: string;
+    actualType?: string;
+    actualValue?: any;
+  };
+  timestamp: string;
+}
+
+export interface ValidationResult {
+  isValid: boolean;
+  errors: DetailedError[];
+}

@@ -36,7 +36,7 @@ export async function exportTokens(
   const errors: ExportError[] = [];
 
   try {
-    console.log('=== W3C Token Exporter ===');
+    console.log('=== Token Exporter ===');
 
     // Phase 1: Extract from Figma
     console.log('Extracting variables from Figma...');
@@ -51,12 +51,29 @@ export async function exportTokens(
     const w3cFiles = exportToW3C(tokenFiles, exportOptions);
 
     // Phase 3: Serialize to JSON strings
-    const files = w3cFiles.map(function(content, index) {
-      return {
-        fileName: tokenFiles[index].fileName,
-        content: JSON.stringify(content, null, 2)
-      };
-    });
+    let files;
+
+    if (tokenFiles.length === 1) {
+      // Single collection: export as is
+      files = [{
+        fileName: tokenFiles[0].fileName,
+        content: JSON.stringify(w3cFiles[0], null, 2)
+      }];
+    } else {
+      // Multiple collections: merge into single file
+      const merged: { [key: string]: any } = {};
+
+      for (let i = 0; i < tokenFiles.length; i++) {
+        const collectionName = tokenFiles[i].collectionName;
+        merged[collectionName] = w3cFiles[i][collectionName];
+      }
+
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      files = [{
+        fileName: `w3c-tokens-${timestamp}.json`,
+        content: JSON.stringify(merged, null, 2)
+      }];
+    }
 
     // Phase 4: Calculate summary
     const totalVariables = tokenFiles.reduce(function(sum, f) {
