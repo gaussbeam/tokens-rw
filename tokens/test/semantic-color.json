@@ -1,0 +1,40 @@
+{
+  "tmb-semantic-color": {
+    "$description": "Collection: tmb-semantic-color (Test data for alias validation)",
+    "color/tint/strong/surface": {
+      "$description": "Tint strong surface - changed to green",
+      "$type": "color",
+      "$value": "{tmb-primitive-color.green/80}"
+    },
+    "color/tint/weak/surface": {
+      "$description": "Tint weak surface - changed to green",
+      "$type": "color",
+      "$value": "{tmb-primitive-color.green/10}"
+    },
+    "color/tint/content": {
+      "$description": "Tint content - changed to green",
+      "$type": "color",
+      "$value": "{tmb-primitive-color.green/80}"
+    },
+    "color/tint/border": {
+      "$description": "Tint border - changed to green",
+      "$type": "color",
+      "$value": "{tmb-primitive-color.green/80}"
+    },
+    "color/tint/strong/hover/surface": {
+      "$description": "Tint strong hover surface - changed to green",
+      "$type": "color",
+      "$value": "{tmb-primitive-color.green/60}"
+    },
+    "color/tint/hover/surface": {
+      "$description": "Tint hover surface - changed to green",
+      "$type": "color",
+      "$value": "{tmb-primitive-color.green/10}"
+    },
+    "color/attention/content": {
+      "$description": "Attention content - changed to light orange",
+      "$type": "color",
+      "$value": "{tmb-primitive-color.orange/80}"
+    }
+  }
+}
