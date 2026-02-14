@@ -1,8 +1,8 @@
-// Variable Collection の作成または取得
+// Variable Collection creation or retrieval
 
 /**
- * Variable Collectionを作成または既存のものを取得
- * @param collectionName Collection名
+ * Create or get existing Variable Collection
+ * @param collectionName Collection name
  * @returns VariableCollection
  */
 export async function createOrGetCollection(
@@ -11,7 +11,7 @@ export async function createOrGetCollection(
   try {
     const existingCollections = await figma.variables.getLocalVariableCollectionsAsync();
 
-    // 既存のCollectionを検索
+    // Find existing collection
     const existing = existingCollections.find((c) => c.name === collectionName);
 
     if (existing) {
@@ -19,7 +19,7 @@ export async function createOrGetCollection(
       return existing;
     }
 
-    // 新規作成
+    // Create new
     const collection = figma.variables.createVariableCollection(collectionName);
     console.log(`Created new collection: ${collectionName}`);
     return collection;

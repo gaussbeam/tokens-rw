@@ -42,7 +42,7 @@ export interface ImportResultToken {
   isNew: boolean;
   isReference: boolean;
   scopes: string[];
-  oldValue?: any; // 色変数の更新時のみ、更新前の値（sRGB形式）
+  oldValue?: any; // Old value before update (sRGB format, color variables only)
 }
 
 export interface ImportResultCollection {

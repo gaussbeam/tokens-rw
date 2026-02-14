@@ -1,18 +1,18 @@
-// W3C DTCG形式のJSONパーサー
+// W3C DTCG JSON parser
 // Supports both nested and flat token structures
 
 import { W3CTokenFile, W3CTokenGroup, W3CToken, ParsedToken, TokenFile } from './types';
 import { isReference } from './reference-parser';
 
 /**
- * W3C形式のJSONをパースし、フラットなトークンリストに変換
+ * Parse W3C JSON and convert to flat token list
  * Supports both nested and flat token naming conventions:
  * - Nested: { "color": { "primary": { "light": { "$value": "..." } } } }
  * - Flat: { "color/primary/light": { "$value": "..." } }
  *
- * @param json W3C DTCG形式のJSON
- * @param fileName ファイル名
- * @returns パース済みトークンファイル
+ * @param json W3C DTCG JSON
+ * @param fileName File name
+ * @returns Parsed token file
  */
 export function parseW3CTokens(json: W3CTokenFile, fileName: string): TokenFile {
   const rootKeys = Object.keys(json);
@@ -21,13 +21,13 @@ export function parseW3CTokens(json: W3CTokenFile, fileName: string): TokenFile 
     throw new Error('Empty token file');
   }
 
-  // ルートキーがCollection名
+  // Root key is the collection name
   const collectionName = rootKeys[0];
   const rootGroup = json[collectionName];
 
   const tokens: ParsedToken[] = [];
 
-  // トークンを再帰的に走査（ネストとフラット両方に対応）
+  // Recursively traverse tokens (supports both nested and flat)
   traverseTokenGroup(rootGroup, [collectionName], tokens, collectionName);
 
   console.log(`Parsed ${tokens.length} tokens from ${fileName}`);
@@ -40,14 +40,14 @@ export function parseW3CTokens(json: W3CTokenFile, fileName: string): TokenFile 
 }
 
 /**
- * トークングループを再帰的に走査
+ * Recursively traverse token groups
  * Handles both nested groups and flat naming with slashes
  *
- * @param group トークングループ
- * @param pathPrefix パスのプレフィックス
- * @param result 結果を格納する配列
- * @param collectionName Collection名
- * @param inheritedType 継承された型
+ * @param group Token group
+ * @param pathPrefix Path prefix
+ * @param result Array to store results
+ * @param collectionName Collection name
+ * @param inheritedType Inherited type
  */
 function traverseTokenGroup(
   group: W3CTokenGroup,
@@ -57,7 +57,7 @@ function traverseTokenGroup(
   inheritedType?: string
 ) {
   for (const key in group) {
-    // メタデータ処理
+    // Skip metadata fields
     if (key.startsWith('$')) {
       if (key === '$type' && typeof group[key] === 'string') {
         inheritedType = group[key] as string;
@@ -67,7 +67,7 @@ function traverseTokenGroup(
 
     const value = group[key];
 
-    // トークンの場合
+    // Process if this is a token
     if (isToken(value)) {
       const tokenType = value.$type || inheritedType;
 
@@ -76,12 +76,12 @@ function traverseTokenGroup(
         continue;
       }
 
-      // Variable名: Collection名を除いたパス（スラッシュ区切り）
+      // Variable name: path excluding collection name (slash-separated)
       // Nested: pathPrefix=["collection", "color", "primary"], key="light" -> "color/primary/light"
       // Flat: pathPrefix=["collection"], key="color/primary/light" -> "color/primary/light"
       const variableName = [...pathPrefix.slice(1), key].join('/');
 
-      // 完全パス（ドット区切り）- デバッグ用
+      // Full path (dot-separated) for debugging
       const fullPath = [...pathPrefix, key].join('.');
 
       result.push({
@@ -94,8 +94,7 @@ function traverseTokenGroup(
         isReference: isReference(value.$value)
       });
     } else if (typeof value === 'object' && value !== null) {
-      // グループの場合は再帰
-      // ネスト構造をたどり、最終的にトークンに到達する
+      // Recurse into nested groups
       const newInheritedType = (value as any).$type || inheritedType;
       traverseTokenGroup(
         value as W3CTokenGroup,
@@ -109,22 +108,22 @@ function traverseTokenGroup(
 }
 
 /**
- * オブジェクトがトークンかどうかを判定
- * @param obj 判定対象
- * @returns トークンの場合true
+ * Check if object is a token
+ * @param obj Object to check
+ * @returns True if token
  */
 function isToken(obj: any): obj is W3CToken {
-  // $type or $value があればトークンとみなす（バリデーションは後で行う）
+  // Has $type or $value (validation happens later)
   return obj && typeof obj === 'object' && ('$value' in obj || '$type' in obj);
 }
 
 /**
- * トークン型を正規化
- * @param type トークン型
- * @returns 正規化された型
+ * Normalize token type
+ * @param type Token type
+ * @returns Normalized type
  */
 function normalizeTokenType(type: string): 'color' | 'float' | 'string' | 'boolean' {
-  // 'number' を 'float' に変換
+  // Convert 'number' to 'float'
   if (type === 'number') {
     return 'float';
   }

@@ -2,17 +2,17 @@
 import { W3CColorValue } from '../parsers/types';
 
 /**
- * W3C Color値をFigma RGBA形式に変換
- * @param colorValue W3C形式の色値
- * @returns Figma RGBA形式
+ * Convert W3C color value to Figma RGBA format
+ * @param colorValue W3C format color value
+ * @returns Figma RGBA format
  */
 export function convertW3CColorToFigmaRGB(colorValue: any): RGBA {
-  // 文字列の場合（HEX形式）
+  // HEX string format
   if (typeof colorValue === 'string') {
     return parseHexColor(colorValue);
   }
 
-  // オブジェクトの場合（sRGB形式）
+  // sRGB object format
   if (typeof colorValue === 'object' && colorValue.colorSpace === 'srgb') {
     const [r, g, b] = colorValue.components;
     const alpha = colorValue.alpha !== undefined && colorValue.alpha !== null ? colorValue.alpha : 1;
@@ -23,9 +23,9 @@ export function convertW3CColorToFigmaRGB(colorValue: any): RGBA {
 }
 
 /**
- * HEX色文字列をRGBA形式に変換
- * @param hex HEX文字列 (#RRGGBB or #RRGGBBAA)
- * @returns Figma RGBA形式
+ * Convert HEX color string to RGBA format
+ * @param hex HEX string (#RRGGBB or #RRGGBBAA)
+ * @returns Figma RGBA format
  */
 function parseHexColor(hex: string): RGBA {
   const cleanHex = hex.replace('#', '');
@@ -41,9 +41,9 @@ function parseHexColor(hex: string): RGBA {
 }
 
 /**
- * Figma RGBA形式をHEX文字列に変換
- * @param rgba Figma RGBA形式
- * @returns HEX文字列 (#RRGGBB or #RRGGBBAA)
+ * Convert Figma RGBA format to HEX string
+ * @param rgba Figma RGBA format
+ * @returns HEX string (#RRGGBB or #RRGGBBAA)
  */
 export function convertFigmaRGBToHex(rgba: RGBA): string {
   const r = Math.round(rgba.r * 255);
@@ -64,8 +64,8 @@ export function convertFigmaRGBToHex(rgba: RGBA): string {
 }
 
 /**
- * Figma RGBA形式をW3C sRGB形式に変換
- * @param rgba Figma RGBA形式
+ * Convert Figma RGBA format to W3C sRGB format
+ * @param rgba Figma RGBA format
  * @returns W3C Color Value (sRGB)
  */
 export function convertFigmaRGBToW3C(rgba: RGBA): W3CColorValue {

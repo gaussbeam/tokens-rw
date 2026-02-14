@@ -1,41 +1,32 @@
 # Tokens R/W - Figma Plugin
 
-W3C DTCG (Design Tokens Community Group) 形式のデザイントークンとFigma Variablesの双方向変換プラグイン。
+Convert design tokens between W3C DTCG format and Figma Variables.
 
-**最新バージョン**: v0.2.1
-**最終更新**: 2026-02-09
+**Latest Version**: v0.2.2
+**Last Updated**: 2026-02-13
 
-## 🎯 主な機能
+## 🎯 Key Features
 
-### Import機能
-- ✅ W3C DTCG形式のJSONファイルを読み込み
-- ✅ **ネスト構造とフラット構造の両方に対応**
-- ✅ Figma Variablesとして自動登録
-- ✅ **トークン間の参照関係を維持**（Alias機能）
-- ✅ **スコープの自動設定**（用途に応じた表示制御）
-- ✅ 複数ファイルのインポート対応
-- ✅ 階層構造の自動認識（スラッシュ区切り）
-- ✅ **詳細なエラー表示**（fatal/error/warning分類）
-- ✅ **バリデーション**（JSON構文、トークン型、色形式、参照形式）
+### Bidirectional Token Conversion
+**Import: W3C DTCG → Figma Variables**
+- ✅ Nested/flat structure support + multiple file import
+- ✅ **Alias references preserved** (semantic → primitive)
+- ✅ **Auto-scope assignment** by usage patterns
 
-### Export機能
-- ✅ Figma VariablesをW3C DTCG形式で書き出し
-- ✅ **Collection選択機能**（必要なCollectionのみ選択可能）
-- ✅ **複数Collection対応**（1ファイルに統合）
-- ✅ **sRGB形式/HEX形式の選択可能**（sRGBがデフォルト）
-- ✅ **ネスト構造/フラット構造の選択可能**
-- ✅ Alias参照の保持
-- ✅ 階層構造の自動再構築
-- ✅ Round-trip対応（Import → Export → Re-import）
+**Export: Figma Variables → W3C DTCG**
+- ✅ **Collection selection** with multi-collection merge
+- ✅ Structure choice (nested/flat) + color format (sRGB/HEX)
+- ✅ **Round-trip support** (Import → Export → Re-import)
 
-### UI/UX
-- ✅ **タブベースインターフェース**（Import/Export並列アクセス）
-- ✅ **Collection選択UI**（チェックボックス、変数数表示）
-- ✅ **エラー表示セクション**（展開可能、severity別カウント）
-- ✅ **ローディング表示**（処理中の視覚的フィードバック）
-- ✅ **結果表示**（統計、Collection詳細、トークンリスト）
+### Data Quality
+- ✅ Comprehensive validation (JSON, token types, color/reference formats)
+- ✅ 3-level error reporting (fatal/error/warning) with context
 
-## 📁 対応トークンタイプ
+### User Interface
+- ✅ Tab-based interface with collection selector
+- ✅ Real-time progress and color diff visualization
+
+## 📁 Supported Token Types
 
 | W3C Token Type | Figma Variable Type |
 |----------------|---------------------|
@@ -44,20 +35,22 @@ W3C DTCG (Design Tokens Community Group) 形式のデザイントークンとFig
 | `string`       | `STRING`            |
 | `boolean`      | `BOOLEAN`           |
 
-## 🎯 スコープの自動設定
+## 🎯 Auto Scope Assignment
 
-変数の用途に応じて、Figma UIでの表示を自動的に制御します。
+The plugin controls UI visibility based on variable usage.
 
-### Primitive Collection の制限
+### Primitive Collection Restriction
 
-Collection名に **"primitive"** を含む場合、すべてのスコープがOFFになり、Figma UIで直接選択できなくなります。Semanticトークン経由での使用を強制します。
+Collections with **"primitive"** in their name get all scopes turned OFF.
+This prevents direct selection in Figma UI.
+Users must access these through semantic tokens only.
 
-### Semantic変数の自動スコープ設定
+### Semantic Variable Auto Scopes
 
-変数名に特定の文字列が含まれる場合、適切なスコープのみが有効化されます：
+Variables containing specific strings get appropriate scopes enabled:
 
-| 変数名に含まれる文字列 | 有効になるスコープ | 使用例 |
-|---------------------|-----------------|-------|
+| String in Variable Name | Enabled Scopes | Example |
+|------------------------|----------------|---------|
 | `border` | Stroke (Color, Float) | `color/tint/border` |
 | `stroke` | Stroke Color | `color/neutral/stroke` |
 | `fill`, `background`, `bg`, `surface` | All Fills | `color/neutral/surface` |
@@ -68,74 +61,77 @@ Collection名に **"primitive"** を含む場合、すべてのスコープがOF
 | `opacity`, `alpha` | Opacity | `opacity/default` |
 | `content` | Text Fill | `color/neutral/content` |
 
-**デフォルト動作**: 上記のどのパターンにも一致しない場合、すべてのスコープが有効になります（ALL_SCOPES）。
+**Default behavior**: Variables matching none of these patterns get ALL_SCOPES enabled.
 
-## 🚀 使い方
+## 🚀 Usage
 
-### 1. セットアップ
+### 1. Setup
 
 ```bash
 npm install
 npm run build
 ```
 
-### 2. Figmaでプラグインを読み込む
+### 2. Load Plugin in Figma
 
-1. Figma Desktop Appを起動
-2. メニュー → **Plugins** → **Development** → **Import plugin from manifest...**
-3. `manifest.json` を選択
+1. Launch Figma Desktop App
+2. Go to menu → **Plugins** → **Development** → **Import plugin from manifest...**
+3. Select `manifest.json`
 
-### 3. プラグインの起動
+### 3. Run Plugin
 
-メニュー → **Plugins** → **Development** → **Tokens R/W**
+Menu → **Plugins** → **Development** → **Tokens R/W**
 
-### 4. Import（W3C → Figma）
+### 4. Import (W3C → Figma)
 
-1. **Importタブ**を開く（デフォルト）
-2. JSONファイルを選択（複数選択可）
-3. ファイルリストを確認
-4. **エラーがあれば表示される**（fatal/error/warning）
-5. **Variablesをインポート** ボタンをクリック
-6. 結果を確認:
-   - 統計: 合計、新規作成、更新、Alias数
-   - Collection詳細: トークンリスト、スウォッチ表示
+1. Open **Import tab** (default)
+2. Select JSON files (multiple selection supported)
+3. Check file list
+4. **See errors if any** (fatal/error/warning)
+5. Click **Import Variables** button
+6. Check results:
+   - Statistics: Total, Created, Updated, Aliases
+   - Collection details: Token list, color swatches
 
-### 5. Export（Figma → W3C）
+### 5. Export (Figma → W3C)
 
-1. **Exportタブ**に切り替え
-2. **エクスポートするCollection**を選択（チェックボックス）
-3. **エクスポートオプション**を設定:
-   - **色形式**: sRGB形式（推奨） / HEX形式
-   - **構造**: ネスト構造（推奨） / フラット構造
-4. **変数をエクスポート** ボタンをクリック
-5. ダウンロードされたJSONファイルを確認:
-   - 単一Collection: `{collection-name}.json`
-   - 複数Collection: `w3c-tokens-2026-02-09T12-30-45.json`（統合ファイル）
+1. Switch to **Export tab**
+2. **Select collections** to export (checkboxes)
+3. **Set export options**:
+   - **Color format**: sRGB (recommended) / HEX
+   - **Structure**: Nested (recommended) / Flat
+4. Click **Export Variables** button
+5. Check downloaded JSON file:
+   - Single collection: `{collection-name}.json`
+   - Multiple collections: `w3c-tokens-2026-02-09T12-30-45.json` (merged file)
 
-### 6. Round-trip（往復変換）✅
+### 6. Round-trip ✅
 
-詳細は [ROUND_TRIP_TEST.md](./ROUND_TRIP_TEST.md) を参照してください。
+See [ROUND_TRIP_TEST.md](./docs/archive/v0.2/ROUND_TRIP_TEST.md) for details.
 
 ```
 W3C JSON → Import → Figma Variables → Export → W3C JSON
 ```
 
-**テスト結果（2026-02-09）:**
-- ✅ ネスト構造 → Export → Re-import: 成功
-- ✅ フラット構造 → Export → Re-import: 成功
-- ✅ 複数Collection → Export → Re-import: 成功
-- ✅ Alias参照の保持: 成功
-- ✅ Variable名の保持: 成功
+**Test Results (2026-02-09)**:
+- ✅ Nested structure → Export → Re-import: Success
+- ✅ Flat structure → Export → Re-import: Success
+- ✅ Multiple collections → Export → Re-import: Success
+- ✅ Alias reference preservation: Success
+- ✅ Variable name preservation: Success
 
-両方向で情報が完全に保持されることを確認済みです。
+All information is preserved in both directions.
 
-## 📋 トークンファイルの形式
+## 📋 Token File Formats
 
-W3C DTCG仕様に準拠し、**ネスト構造とフラット構造の両方をサポート**しています。
+The plugin follows W3C DTCG specification.
+It **supports both nested and flat structures**.
 
-### 形式1: ネスト構造（推奨）
+### Format 1: Nested Structure (Recommended)
 
-W3C仕様で推奨されている形式です。グループ化が明示的で読みやすく、タイプミスを防げます。
+This is the format recommended by W3C specification.
+Grouping is explicit and readable.
+It helps prevent typos.
 
 ```json
 {
@@ -158,11 +154,11 @@ W3C仕様で推奨されている形式です。グループ化が明示的で�
 }
 ```
 
-→ Figma Variable名: `color/blue/100`
+→ Figma Variable name: `color/blue/100`
 
-### 形式2: フラット構造
+### Format 2: Flat Structure
 
-シンプルで直感的な形式です。
+This format is simple and intuitive.
 
 ```json
 {
@@ -181,11 +177,11 @@ W3C仕様で推奨されている形式です。グループ化が明示的で�
 }
 ```
 
-→ Figma Variable名: `color/blue/100`
+→ Figma Variable name: `color/blue/100`
 
-### Semantic Tokens（参照）
+### Semantic Tokens (References)
 
-どちらの形式でも、Alias参照を使用できます。
+You can use alias references in both formats.
 
 ```json
 {
@@ -202,11 +198,11 @@ W3C仕様で推奨されている形式です。グループ化が明示的で�
 }
 ```
 
-→ Figma Variable名: `theme/primary` (Alias参照)
+→ Figma Variable name: `theme/primary` (alias reference)
 
-### 複数Collection統合ファイル
+### Multiple Collection Merged File
 
-Export時に複数Collectionを選択すると、1ファイルに統合されます：
+When you select multiple collections during export, they merge into one file:
 
 ```json
 {
@@ -222,32 +218,33 @@ Export時に複数Collectionを選択すると、1ファイルに統合されま
 }
 ```
 
-この形式もそのままImport可能です。
+This format can be imported directly.
 
-## 🔍 エラーハンドリング
+## 🔍 Error Handling
 
-### バリデーション機能（v0.2新機能）
+### Validation Features (v0.2 New)
 
-Import時に以下をチェックし、問題があれば詳細なエラーを表示：
+The plugin checks these during import.
+It shows detailed errors if problems exist:
 
-#### Fatal（致命的エラー）
-- 空ファイル
-- JSON構文エラー
-- ルートオブジェクトなし
+#### Fatal (Critical Errors)
+- Empty file
+- JSON syntax error
+- Missing root object
 
-#### Error（エラー）
-- トークン構造不正（`$value`なし）
-- 未対応トークン型
-- 無効な色形式（HEX/sRGB）
-- 参照形式エラー
+#### Error (Errors)
+- Invalid token structure (missing `$value`)
+- Unsupported token type
+- Invalid color format (HEX/sRGB)
+- Reference format error
 
-#### Warning（警告）
-- 変数の上書き
+#### Warning (Warnings)
+- Variable overwrite
 
-### エラー表示UI
+### Error Display UI
 
 ```
-⚠️ 2 fatal  5 errors  12 warnings  [詳細を表示]
+⚠️ 2 fatal  5 errors  12 warnings  [Show details]
 ├─ [FATAL] EMPTY_FILE: File is empty
 │  File: empty.json
 ├─ [ERROR] UNSUPPORTED_TOKEN_TYPE: Token type "gradient" is not supported
@@ -256,81 +253,82 @@ Import時に以下をチェックし、問題があれば詳細なエラーを�
    Path: semantic-color.color/primary • Collection: semantic-color
 ```
 
-## 📂 プロジェクト構造
+## 📂 Project Structure
 
 ```
 token_io/
-├── manifest.json                  # Figmaプラグイン設定
-├── package.json                   # v0.2.0
+├── manifest.json                  # Figma plugin config
+├── package.json                   # v0.2.2
 ├── tsconfig.json
-├── vitest.config.ts               # 🆕 テスト設定
-├── README.md                      # このファイル
-├── ROUND_TRIP_TEST.md             # Round-tripテスト手順
+├── vitest.config.ts               # 🆕 Test config
+├── README.md                      # This file
 ├── src/
-│   ├── code.ts                    # メッセージハンドリング（75行）
-│   ├── ui.html                    # 🆕 タブベースUI（1047行）
-│   ├── core/                      # コアロジック層
-│   │   ├── type-system.ts         # 双方向型変換
-│   │   ├── import-orchestrator.ts # Import統合処理 + バリデーション
-│   │   ├── export-orchestrator.ts # Export統合処理 + 統合ファイル
-│   │   ├── variable-extractor.ts  # Figma → ParsedToken + Collection選択
+│   ├── code.ts                    # Message handling (48 lines)
+│   ├── ui.html                    # 🆕 Tab-based UI (1,047 lines)
+│   ├── core/                      # Core logic layer
+│   │   ├── type-system.ts         # Bidirectional type conversion
+│   │   ├── import-orchestrator.ts # Import orchestration + validation
+│   │   ├── export-orchestrator.ts # Export orchestration + merging
+│   │   ├── variable-extractor.ts  # Figma → ParsedToken + selection
 │   │   └── w3c-exporter.ts        # ParsedToken → W3C JSON
 │   ├── parsers/
-│   │   ├── types.ts               # 型定義 + DetailedError
-│   │   ├── w3c-parser.ts          # W3Cパーサー（ネスト/フラット対応）
-│   │   ├── reference-parser.ts    # 参照解析
-│   │   └── validator.ts           # 🆕 バリデーション関数
+│   │   ├── types.ts               # Type definitions + DetailedError
+│   │   ├── w3c-parser.ts          # W3C parser (nested/flat support)
+│   │   ├── reference-parser.ts    # Reference analysis
+│   │   └── validator.ts           # 🆕 Validation functions
 │   └── figma/
-│       ├── collection-creator.ts  # Collection作成
-│       ├── variable-creator.ts    # Variable作成
-│       ├── variable-id-registry.ts # IDマッピング
-│       ├── alias-resolver.ts      # Alias解決
-│       ├── scope-resolver.ts      # Scope解決
-│       └── color-converter.ts     # 双方向色変換
+│       ├── collection-creator.ts  # Collection creation
+│       ├── variable-creator.ts    # Variable creation
+│       ├── variable-id-registry.ts # ID mapping
+│       ├── alias-resolver.ts      # Alias resolution
+│       ├── scope-resolver.ts      # Scope resolution
+│       └── color-converter.ts     # Bidirectional color conversion
 ├── src/test/
-│   ├── setup.ts                   # 🆕 テストセットアップ
+│   ├── setup.ts                   # 🆕 Test setup
 │   └── mocks/
-│       └── figma-api.ts           # 🆕 Figma APIモック
-├── dist/                          # ビルド出力（45.1kb）
-└── tokens/                        # サンプルトークンファイル
-    ├── sample/                    # フラット構造のサンプル
-    └── test/                      # ネスト構造のテスト
+│       └── figma-api.ts           # 🆕 Figma API mocks
+├── dist/                          # Build output (45.8kb)
+└── tokens/                        # Sample token files
+    ├── sample/                    # Flat structure samples
+    ├── test/                      # Nested structure tests
+    └── invalid/                   # Error handling tests
 ```
 
-## 🔧 開発
+## 🔧 Development
 
-### ビルドスクリプト
+### Build Scripts
 
 ```bash
-npm run build         # 本番ビルド
-npm run watch         # 開発モード（ファイル監視）
-npm test              # テスト実行
-npm run test:watch    # テストwatch
-npm run test:coverage # カバレッジ付きテスト
+npm run build         # Production build
+npm run watch         # Development mode (file watching)
+npm test              # Run tests
+npm run test:watch    # Test watch mode
+npm run test:coverage # Test with coverage report
 ```
 
-### テスト
+### Testing
 
-**v0.2新機能**: Vitestによる自動テスト
+**v0.2 New Feature**: Automated testing with Vitest
 
 ```bash
 npm test
 ```
 
-**カバレッジ（v0.2時点）**:
-- 全体: 38.81%
-- Tier 1（純粋関数）: 100%
-  - parsers/: 100%（w3c-parser, reference-parser, validator）
+**Coverage (v0.2)**:
+- Overall: 38.81%
+- Tier 1 (pure functions): 100%
+  - parsers/: 100% (w3c-parser, reference-parser, validator)
   - figma/: color-converter, scope-resolver: 100%
   - core/: type-system: 100%
 
-**テストファイル**:
+**Test Files**:
 - 215 tests passing
 - 6 test files
 
-### デバッグ
+### Debugging
 
-Figma Desktop Appでプラグイン実行中に `Cmd+Option+I` (Mac) でDevToolsを開き、Console出力を確認できます。
+Open DevTools with `Cmd+Option+I` (Mac) while running the plugin in Figma Desktop App.
+Check Console output:
 
 ```
 === Token Importer ===
@@ -340,39 +338,40 @@ Found 6 collections
 ...
 ```
 
-## ⚠️ 制限事項
+## ⚠️ Limitations
 
-- **色空間**: sRGBのみ対応（OKLCH, Display P3は未対応）
-- **モード**: Default Modeのみ対応（Light/Dark modeは未対応）
-- **既存Variables**: 同名Variableは上書きされます（警告表示あり）
-- **トークン型**: color, float, string, booleanのみ対応（dimension, font-family等は未対応）
-- **CSP制限**: 外部ライブラリのCDN読み込み不可（Figmaプラグイン仕様）
+- **Color space**: sRGB only (OKLCH and Display P3 not supported)
+- **Modes**: Default mode only (Light/Dark modes not supported)
+- **Existing variables**: Variables with same name will be overwritten (warning shown)
+- **Token types**: color, float, string, boolean only (dimension, font-family, etc. not supported)
+- **CSP restriction**: Cannot load external libraries from CDN (Figma plugin specification)
 
-## 🎨 アーキテクチャ
+## 🎨 Architecture
 
 ### Orchestrator Pattern
 
-コアロジックをFigma APIから分離し、テスタブルな設計を実現：
+Core logic is separated from Figma API.
+This makes the code testable:
 
-- **code.ts**: メッセージハンドリングのみ（75行）
-- **core層**: ビジネスロジック（Import/Export統合処理）
-- **parsers層**: W3C形式の解析 + バリデーション
-- **figma層**: Figma API操作
+- **code.ts**: Message handling only (48 lines)
+- **core layer**: Business logic (Import/Export orchestration)
+- **parsers layer**: W3C format parsing + validation
+- **figma layer**: Figma API operations
 
-### 双方向変換
+### Bidirectional Conversion
 
 ```
 W3C DTCG ←→ ParsedToken ←→ Figma Variables
 ```
 
-中間表現（ParsedToken）を使うことで、Import/Export処理を完全に分離。
+Using an intermediate representation (ParsedToken) fully separates Import/Export processing.
 
-### エラーハンドリング（v0.2新機能）
+### Error Handling (v0.2 New)
 
 ```typescript
 interface DetailedError {
   severity: 'fatal' | 'error' | 'warning';
-  type: string;  // INVALID_JSON, UNSUPPORTED_TOKEN_TYPE等
+  type: string;  // INVALID_JSON, UNSUPPORTED_TOKEN_TYPE, etc.
   message: string;
   context?: {
     fileName?: string;
@@ -386,27 +385,46 @@ interface DetailedError {
 }
 ```
 
-## 📚 参考資料
+## 📚 References
 
 - [W3C Design Tokens Format](https://tr.designtokens.org/format/)
 - [Figma Variables API](https://developers.figma.com/docs/plugins/api/figma-variables/)
 - [Working with Variables](https://developers.figma.com/docs/plugins/working-with-variables/)
 
-## 📝 ライセンス
+## 📝 License
 
 MIT
 
 ---
 
-## 📊 バージョン履歴
+## 📊 Version History
+
+### v0.2.2 (2026-02-13)
+
+**Bug Fixes**:
+- Fixed reversed color diff display in import results
+  - Issue: Color diff showed NEW → OLD instead of OLD → NEW
+  - Cause: CSS `flex-direction: row-reverse` property
+  - Fix: Removed the problematic CSS property
+
+**UI Improvements**:
+- Replaced native `confirm()` with custom HTML modal dialog
+- Added scrollable overwrite confirmation dialog
+- Collection-based grouping for better readability
+- Fixed dialog visibility with many tokens
+
+**Code Cleanup**:
+- Removed debug logging from variable-creator.ts
+- Removed debug logging from import-orchestrator.ts
+- Removed debug logging from ui.html
 
 ### v0.2.1 (2026-02-10)
 
 **UI/UX Improvements**:
-- ✅ Variable overwrite warning: Pre-import check with confirmation dialog
-- ✅ Color diff display: Inline before→after visualization in token list
-- ✅ Import result position: Moved completion message to top of results
-- ✅ English localization: Complete UI and code comment translation
+- Variable overwrite warning: Pre-import check with confirmation dialog
+- Color diff display: Inline before→after visualization in token list
+- Import result position: Moved completion message to top of results
+- English localization: Complete UI and code comment translation
 
 **Technical Details**:
 - Added `check-existing-variables` message handler
@@ -423,30 +441,32 @@ MIT
 - Round-trip testing successful
 - Error handling verified
 
-### v0.2.0（2026-02-09）
-**主な機能追加**:
-- ✅ タブベースUI（Import/Export並列アクセス）
-- ✅ Collection選択機能
-- ✅ 複数Collection統合エクスポート
-- ✅ 詳細なエラー表示（fatal/error/warning分類）
-- ✅ バリデーション機能（JSON、トークン型、色形式、参照形式）
-- ✅ 自動テスト（Vitest、215 tests、Tier 1で100%カバレッジ）
-- ✅ プラグイン名変更: Tokens R/W
-- ✅ sRGB形式をデフォルトに
+### v0.2.0 (2026-02-09)
 
-**リファクタリング**:
-- ImportError型をDetailedErrorに準拠
-- Export時の複数Collection統合処理
-- Collection読み込みAPI修正
+**Key Features**:
+- Tab-based UI (parallel Import/Export access)
+- Collection selection feature
+- Multiple collection merged export
+- Detailed error display (fatal/error/warning categories)
+- Validation features (JSON, token types, color formats, reference formats)
+- Automated testing (Vitest, 215 tests, 100% Tier 1 coverage)
+- Plugin renamed to: Tokens R/W
+- sRGB format as default
 
-### v0.1.0（2026-02-09）
-- ✅ Import/Export基本機能
-- ✅ ネスト/フラット構造対応
-- ✅ Round-trip動作確認
+**Refactoring**:
+- Migrated ImportError type to DetailedError standard
+- Multiple collection merging during export
+- Fixed collection loading API
+
+### v0.1.0 (2026-02-09)
+
+- Basic Import/Export features
+- Nested/flat structure support
+- Round-trip verification
 
 ---
 
-**現在のバージョン**: v0.2.1
-**テストステータス**: ✅ 215 tests passing (100% coverage for pure functions)
-**ビルドサイズ**: 45.1kb
-**最終更新**: 2026-02-10
+**Current Version**: v0.2.2
+**Test Status**: ✅ 215 tests passing (100% coverage for pure functions)
+**Build Size**: 45.8kb
+**Last Updated**: 2026-02-13

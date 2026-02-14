@@ -1,4 +1,4 @@
-// W3C DTCG Design Tokens 型定義
+// W3C DTCG Design Tokens type definitions
 
 export type ColorSpace = 'srgb' | 'display-p3' | 'hsl' | 'oklch';
 
@@ -27,19 +27,19 @@ export interface W3CTokenFile {
 }
 
 export interface ParsedToken {
-  path: string;             // 完全パス: "tmb-primitive-color.blue/80"
-  collectionName: string;   // Collection名: "tmb-primitive-color"
-  name: string;             // Variable名: "blue/80"
+  path: string;             // Full path: "tmb-primitive-color.blue/80"
+  collectionName: string;   // Collection name: "tmb-primitive-color"
+  name: string;             // Variable name: "blue/80"
   type: 'color' | 'float' | 'string' | 'boolean';
-  value: any;               // 生の値またはリファレンス文字列
+  value: any;               // Raw value or reference string
   description?: string;
-  isReference: boolean;     // 参照かどうか
+  isReference: boolean;     // Whether this is a reference
 }
 
 export interface TokenFile {
-  fileName: string;         // ファイル名
-  collectionName: string;   // Collection名
-  tokens: ParsedToken[];    // パース済みトークンリスト
+  fileName: string;         // File name
+  collectionName: string;   // Collection name
+  tokens: ParsedToken[];    // Parsed token list
 }
 
 // Error handling types

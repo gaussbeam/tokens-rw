@@ -1,6 +1,6 @@
 {
   "name": "tokens-rw",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Figma plugin to read/write W3C DTCG design tokens",
   "scripts": {
     "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020 && cp src/ui.html dist/ui.html",

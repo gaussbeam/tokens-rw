@@ -7,8 +7,8 @@ import {
 
 describe('color-converter', () => {
   describe('convertW3CColorToFigmaRGB', () => {
-    describe('HEX文字列の変換', () => {
-      it('6桁HEX (#RRGGBB) を変換', () => {
+    describe('HEX string conversion', () => {
+      it('converts 6-digit HEX (#RRGGBB)', () => {
         const result = convertW3CColorToFigmaRGB('#ffffff');
 
         expect(result.r).toBeCloseTo(1, 5);
@@ -17,7 +17,7 @@ describe('color-converter', () => {
         expect(result.a).toBe(1);
       });
 
-      it('黒色を変換', () => {
+      it('converts black color', () => {
         const result = convertW3CColorToFigmaRGB('#000000');
 
         expect(result.r).toBe(0);
@@ -26,7 +26,7 @@ describe('color-converter', () => {
         expect(result.a).toBe(1);
       });
 
-      it('赤色を変換', () => {
+      it('converts red color', () => {
         const result = convertW3CColorToFigmaRGB('#ff0000');
 
         expect(result.r).toBeCloseTo(1, 5);
@@ -35,7 +35,7 @@ describe('color-converter', () => {
         expect(result.a).toBe(1);
       });
 
-      it('8桁HEX (#RRGGBBAA) を変換', () => {
+      it('converts 8-digit HEX (#RRGGBBAA)', () => {
         const result = convertW3CColorToFigmaRGB('#ff000080');
 
         expect(result.r).toBeCloseTo(1, 5);
@@ -44,7 +44,7 @@ describe('color-converter', () => {
         expect(result.a).toBeCloseTo(0.5019, 3); // 128/255
       });
 
-      it('完全透明を変換', () => {
+      it('converts fully transparent', () => {
         const result = convertW3CColorToFigmaRGB('#ffffff00');
 
         expect(result.r).toBeCloseTo(1, 5);
@@ -53,7 +53,7 @@ describe('color-converter', () => {
         expect(result.a).toBe(0);
       });
 
-      it('小文字HEXを変換', () => {
+      it('converts lowercase HEX', () => {
         const result = convertW3CColorToFigmaRGB('#abcdef');
 
         expect(result.r).toBeCloseTo(0.6705, 3);
@@ -62,8 +62,8 @@ describe('color-converter', () => {
       });
     });
 
-    describe('sRGBオブジェクトの変換', () => {
-      it('sRGBオブジェクトを変換', () => {
+    describe('sRGB object conversion', () => {
+      it('converts sRGB object', () => {
         const srgb = {
           colorSpace: 'srgb',
           components: [1, 0.5, 0.25],
@@ -78,7 +78,7 @@ describe('color-converter', () => {
         expect(result.a).toBe(1);
       });
 
-      it('アルファチャンネルを処理', () => {
+      it('handles alpha channel', () => {
         const srgb = {
           colorSpace: 'srgb',
           components: [0.8, 0.6, 0.4],
@@ -90,7 +90,7 @@ describe('color-converter', () => {
         expect(result.a).toBe(0.5);
       });
 
-      it('alphaがundefinedの場合は1にデフォルト', () => {
+      it('defaults to 1 when alpha is undefined', () => {
         const srgb = {
           colorSpace: 'srgb',
           components: [1, 1, 1]
@@ -101,7 +101,7 @@ describe('color-converter', () => {
         expect(result.a).toBe(1);
       });
 
-      it('alphaがnullの場合は1にデフォルト', () => {
+      it('defaults to 1 when alpha is null', () => {
         const srgb = {
           colorSpace: 'srgb',
           components: [1, 1, 1],
@@ -114,18 +114,18 @@ describe('color-converter', () => {
       });
     });
 
-    describe('エラーハンドリング', () => {
-      it('サポートされていない形式でエラーをスロー', () => {
+    describe('Error handling', () => {
+      it('throws error for unsupported format', () => {
         expect(() => convertW3CColorToFigmaRGB({ unsupported: 'format' }))
           .toThrow('Unsupported color format');
       });
 
-      it('数値でエラーをスロー', () => {
+      it('throws error for number', () => {
         expect(() => convertW3CColorToFigmaRGB(123))
           .toThrow('Unsupported color format');
       });
 
-      it('配列でエラーをスロー', () => {
+      it('throws error for array', () => {
         expect(() => convertW3CColorToFigmaRGB([1, 0, 0]))
           .toThrow('Unsupported color format');
       });
@@ -133,28 +133,28 @@ describe('color-converter', () => {
   });
 
   describe('convertFigmaRGBToHex', () => {
-    it('白色を変換', () => {
+    it('converts white color', () => {
       const rgba = { r: 1, g: 1, b: 1, a: 1 };
       const result = convertFigmaRGBToHex(rgba);
 
       expect(result).toBe('#ffffff');
     });
 
-    it('黒色を変換', () => {
+    it('converts black color', () => {
       const rgba = { r: 0, g: 0, b: 0, a: 1 };
       const result = convertFigmaRGBToHex(rgba);
 
       expect(result).toBe('#000000');
     });
 
-    it('赤色を変換', () => {
+    it('converts red color', () => {
       const rgba = { r: 1, g: 0, b: 0, a: 1 };
       const result = convertFigmaRGBToHex(rgba);
 
       expect(result).toBe('#ff0000');
     });
 
-    it('中間色を変換', () => {
+    it('converts gray color', () => {
       const rgba = { r: 0.5, g: 0.5, b: 0.5, a: 1 };
       const result = convertFigmaRGBToHex(rgba);
 
@@ -162,7 +162,7 @@ describe('color-converter', () => {
       expect(result).toBe('#808080');
     });
 
-    it('アルファチャンネルを含む色を変換', () => {
+    it('converts color with alpha channel', () => {
       const rgba = { r: 1, g: 0, b: 0, a: 0.5 };
       const result = convertFigmaRGBToHex(rgba);
 
@@ -170,22 +170,22 @@ describe('color-converter', () => {
       expect(result).toBe('#ff000080');
     });
 
-    it('完全透明を変換', () => {
+    it('converts fully transparent', () => {
       const rgba = { r: 1, g: 1, b: 1, a: 0 };
       const result = convertFigmaRGBToHex(rgba);
 
       expect(result).toBe('#ffffff00');
     });
 
-    it('ほぼ完全不透明 (0.999) はアルファあり', () => {
+    it('includes alpha for nearly opaque (0.999)', () => {
       const rgba = { r: 1, g: 1, b: 1, a: 0.999 };
       const result = convertFigmaRGBToHex(rgba);
 
-      // 0.999 < 1 なのでアルファチャンネルが含まれる
+      // 0.999 < 1 so alpha channel is included
       expect(result).toBe('#ffffffff');
     });
 
-    it('小数値を正しく丸める', () => {
+    it('rounds decimal values correctly', () => {
       const rgba = { r: 0.333, g: 0.666, b: 0.999, a: 1 };
       const result = convertFigmaRGBToHex(rgba);
 
@@ -197,7 +197,7 @@ describe('color-converter', () => {
   });
 
   describe('convertFigmaRGBToW3C', () => {
-    it('RGBAをsRGB形式に変換', () => {
+    it('converts RGBA to sRGB format', () => {
       const rgba = { r: 1, g: 0.5, b: 0.25, a: 1 };
       const result = convertFigmaRGBToW3C(rgba);
 
@@ -206,14 +206,14 @@ describe('color-converter', () => {
       expect(result.alpha).toBe(1);
     });
 
-    it('アルファチャンネルを保持', () => {
+    it('preserves alpha channel', () => {
       const rgba = { r: 0.8, g: 0.6, b: 0.4, a: 0.5 };
       const result = convertFigmaRGBToW3C(rgba);
 
       expect(result.alpha).toBe(0.5);
     });
 
-    it('黒色を変換', () => {
+    it('converts black color', () => {
       const rgba = { r: 0, g: 0, b: 0, a: 1 };
       const result = convertFigmaRGBToW3C(rgba);
 
@@ -221,8 +221,8 @@ describe('color-converter', () => {
     });
   });
 
-  describe('Round-trip変換', () => {
-    it('HEX → RGBA → HEX (不透明)', () => {
+  describe('Round-trip conversion', () => {
+    it('converts HEX → RGBA → HEX (opaque)', () => {
       const originalHex = '#ff8800';
       const rgba = convertW3CColorToFigmaRGB(originalHex);
       const convertedHex = convertFigmaRGBToHex(rgba);
@@ -230,7 +230,7 @@ describe('color-converter', () => {
       expect(convertedHex).toBe(originalHex);
     });
 
-    it('HEX → RGBA → HEX (透明)', () => {
+    it('converts HEX → RGBA → HEX (transparent)', () => {
       const originalHex = '#ff880080';
       const rgba = convertW3CColorToFigmaRGB(originalHex);
       const convertedHex = convertFigmaRGBToHex(rgba);
@@ -238,7 +238,7 @@ describe('color-converter', () => {
       expect(convertedHex).toBe(originalHex);
     });
 
-    it('sRGB → RGBA → sRGB', () => {
+    it('converts sRGB → RGBA → sRGB', () => {
       const original = {
         colorSpace: 'srgb' as const,
         components: [0.8, 0.6, 0.4],
@@ -253,7 +253,7 @@ describe('color-converter', () => {
       expect(converted.alpha).toBe(original.alpha);
     });
 
-    it('HEX → RGBA → W3C', () => {
+    it('converts HEX → RGBA → W3C', () => {
       const hex = '#ff0000';
       const rgba = convertW3CColorToFigmaRGB(hex);
       const w3c = convertFigmaRGBToW3C(rgba);
@@ -266,21 +266,21 @@ describe('color-converter', () => {
     });
   });
 
-  describe('エッジケース', () => {
-    it('範囲外の値を処理 (> 1)', () => {
+  describe('Edge cases', () => {
+    it('handles out-of-range values (> 1)', () => {
       const rgba = { r: 1.5, g: 1.2, b: 1.1, a: 1 };
       const result = convertFigmaRGBToHex(rgba);
 
       // Math.round(1.5 * 255) = 383 → 0xff (clamping expected)
-      // ただし実装ではclampingなし、そのまま変換
+      // But implementation doesn't clamp, converts as-is
       expect(result.length).toBeGreaterThanOrEqual(7);
     });
 
-    it('範囲外の値を処理 (< 0)', () => {
+    it('handles out-of-range values (< 0)', () => {
       const rgba = { r: -0.1, g: 0, b: 0, a: 1 };
       const result = convertFigmaRGBToHex(rgba);
 
-      // Math.round(-0.1 * 255) = -26 → 負の値
+      // Math.round(-0.1 * 255) = -26 → negative value
       expect(result).toBeDefined();
     });
   });

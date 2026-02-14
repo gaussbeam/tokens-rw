@@ -4,15 +4,15 @@ import { DetailedError, ValidationResult, W3CToken } from './types';
 import { isReference } from './reference-parser';
 
 /**
- * サポートされているトークン型
+ * Supported token types
  */
 const SUPPORTED_TOKEN_TYPES = ['color', 'float', 'number', 'string', 'boolean'];
 
 /**
- * JSON文字列を検証してパース
- * @param content JSON文字列
- * @param fileName ファイル名（エラーメッセージ用）
- * @returns バリデーション結果
+ * Validate and parse JSON string
+ * @param content JSON string
+ * @param fileName File name for error messages
+ * @returns Validation result
  */
 export function validateJSON(content: string, fileName: string): ValidationResult {
   const errors: DetailedError[] = [];
@@ -68,10 +68,10 @@ export function validateJSON(content: string, fileName: string): ValidationResul
 }
 
 /**
- * トークン構造を検証
- * @param obj 検証対象のオブジェクト
- * @param tokenPath トークンのパス（エラーメッセージ用）
- * @returns バリデーション結果
+ * Validate token structure
+ * @param obj Object to validate
+ * @param tokenPath Token path for error messages
+ * @returns Validation result
  */
 export function validateTokenStructure(
   obj: any,
@@ -105,10 +105,10 @@ export function validateTokenStructure(
 }
 
 /**
- * トークン型を検証
- * @param type トークン型
- * @param tokenPath トークンのパス（エラーメッセージ用）
- * @returns バリデーション結果
+ * Validate token type
+ * @param type Token type
+ * @param tokenPath Token path for error messages
+ * @returns Validation result
  */
 export function validateTokenType(
   type: string | undefined,
@@ -142,10 +142,10 @@ export function validateTokenType(
 }
 
 /**
- * 色値を検証
- * @param value 色値
- * @param tokenPath トークンのパス（エラーメッセージ用）
- * @returns バリデーション結果
+ * Validate color value
+ * @param value Color value
+ * @param tokenPath Token path for error messages
+ * @returns Validation result
  */
 export function validateColorValue(
   value: any,
@@ -153,12 +153,12 @@ export function validateColorValue(
 ): ValidationResult {
   const errors: DetailedError[] = [];
 
-  // 参照の場合はスキップ
+  // Skip if reference
   if (isReference(value)) {
     return { isValid: true, errors: [] };
   }
 
-  // HEX文字列の場合
+  // HEX string format
   if (typeof value === 'string') {
     const hexPattern = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
     if (!hexPattern.test(value)) {
@@ -174,7 +174,7 @@ export function validateColorValue(
     return { isValid: true, errors: [] };
   }
 
-  // sRGBオブジェクトの場合
+  // sRGB object format
   if (typeof value === 'object' && value !== null) {
     if (value.colorSpace !== 'srgb') {
       errors.push({
@@ -239,10 +239,10 @@ export function validateColorValue(
 }
 
 /**
- * 参照形式を検証
- * @param value 参照文字列
- * @param tokenPath トークンのパス（エラーメッセージ用）
- * @returns バリデーション結果
+ * Validate reference format
+ * @param value Reference string
+ * @param tokenPath Token path for error messages
+ * @returns Validation result
  */
 export function validateReferenceFormat(
   value: string,
@@ -261,7 +261,7 @@ export function validateReferenceFormat(
     return { isValid: false, errors };
   }
 
-  // 括弧内の文字列を取得
+  // Extract string inside braces
   const inner = value.slice(1, -1);
 
   if (!inner.includes('.')) {
@@ -294,7 +294,7 @@ export function validateReferenceFormat(
 }
 
 /**
- * 警告エラーを作成するヘルパー関数
+ * Helper to create warning error
  */
 export function createWarning(
   type: string,

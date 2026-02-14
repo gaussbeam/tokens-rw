@@ -1,17 +1,17 @@
-// Variable IDのマッピング管理
+// Variable ID mapping management
 
 /**
- * Variable IDレジストリ
- * Collection間の参照解決のためのIDマッピングを管理
+ * Variable ID registry
+ * Manages ID mappings for cross-collection reference resolution
  */
 export class VariableIdRegistry {
   private map: Map<string, Map<string, string>> = new Map();
-  // 構造: Map<CollectionName, Map<VariableName, VariableID>>
+  // Structure: Map<CollectionName, Map<VariableName, VariableID>>
 
   /**
-   * Variable IDを登録
-   * @param collectionName Collection名
-   * @param variableName Variable名
+   * Register variable ID
+   * @param collectionName Collection name
+   * @param variableName Variable name
    * @param variableId Variable ID
    */
   set(collectionName: string, variableName: string, variableId: string): void {
@@ -22,10 +22,10 @@ export class VariableIdRegistry {
   }
 
   /**
-   * Variable IDを取得
-   * @param collectionName Collection名
-   * @param variableName Variable名
-   * @returns Variable ID（存在しない場合はundefined）
+   * Get variable ID
+   * @param collectionName Collection name
+   * @param variableName Variable name
+   * @returns Variable ID (undefined if not found)
    */
   get(collectionName: string, variableName: string): string | undefined {
     const collection = this.map.get(collectionName);
@@ -33,10 +33,10 @@ export class VariableIdRegistry {
   }
 
   /**
-   * Variable IDが存在するか確認
-   * @param collectionName Collection名
-   * @param variableName Variable名
-   * @returns 存在する場合true
+   * Check if variable ID exists
+   * @param collectionName Collection name
+   * @param variableName Variable name
+   * @returns True if exists
    */
   has(collectionName: string, variableName: string): boolean {
     const collection = this.map.get(collectionName);
@@ -44,17 +44,17 @@ export class VariableIdRegistry {
   }
 
   /**
-   * すべてのCollection名を取得
-   * @returns Collection名のリスト
+   * Get all collection names
+   * @returns List of collection names
    */
   getAllCollections(): string[] {
     return Array.from(this.map.keys());
   }
 
   /**
-   * 指定されたCollection内のすべてのVariable名を取得
-   * @param collectionName Collection名
-   * @returns Variable名のリスト
+   * Get all variable names in specified collection
+   * @param collectionName Collection name
+   * @returns List of variable names
    */
   getCollectionVariables(collectionName: string): string[] {
     const collection = this.map.get(collectionName);
@@ -62,8 +62,8 @@ export class VariableIdRegistry {
   }
 
   /**
-   * すべてのマッピングを取得（デバッグ用）
-   * @returns マッピングのリスト
+   * Get all mappings (for debugging)
+   * @returns List of mappings
    */
   getAllMappings(): Array<{ collection: string; variable: string; id: string }> {
     const result = [];

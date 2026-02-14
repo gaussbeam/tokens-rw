@@ -1,14 +1,14 @@
-// Variableの作成
+// Variable creation
 
 import { ParsedToken } from '../parsers/types';
 import { convertW3CColorToFigmaRGB } from './color-converter';
 import { tokenTypeToFigma } from '../core/type-system';
 
 /**
- * Collection内の既存Variableを名前で検索
+ * Find existing variable by name in collection
  * @param collection Variable Collection
- * @param name Variable名
- * @returns 見つかった場合はVariable、なければnull
+ * @param name Variable name
+ * @returns Variable if found, null otherwise
  */
 async function findVariableByName(
   collection: VariableCollection,
@@ -29,11 +29,11 @@ async function findVariableByName(
 }
 
 /**
- * 既存Variableを更新
- * @param variable 既存のVariable
- * @param token パース済みトークン
- * @param modeId モードID
- * @returns 更新されたVariable
+ * Update existing variable
+ * @param variable Existing variable
+ * @param token Parsed token
+ * @param modeId Mode ID
+ * @returns Updated variable
  */
 function updateVariable(
   variable: Variable,
@@ -41,7 +41,7 @@ function updateVariable(
   modeId: string
 ): Variable {
   try {
-    // 型チェック: 既存の変数と新しいトークンの型が一致するか確認
+    // Type check: ensure existing variable and new token types match
     const expectedType = tokenTypeToFigma(token.type);
     if (variable.resolvedType !== expectedType) {
       throw new Error(
@@ -49,13 +49,13 @@ function updateVariable(
       );
     }
 
-    // 直接値のみ設定（参照はPass 2で）
+    // Set direct values only (references handled in Pass 2)
     if (!token.isReference) {
       const figmaValue = convertTokenValueToFigmaValue(token.value, token.type);
       variable.setValueForMode(modeId, figmaValue);
     }
 
-    // 説明を更新
+    // Update description
     if (token.description) {
       variable.description = token.description;
     }
@@ -68,27 +68,27 @@ function updateVariable(
 }
 
 /**
- * トークンからVariableを作成または更新
- * 同名のVariableが存在する場合は更新、なければ新規作成
- * @param token パース済みトークン
+ * Create or update variable from token
+ * Updates if same-name variable exists, creates new otherwise
+ * @param token Parsed token
  * @param collection Variable Collection
- * @param modeId モードID
- * @returns 作成または更新されたVariable、isNewフラグ、更新前の値（色変数の更新時のみ）
+ * @param modeId Mode ID
+ * @returns Created/updated variable, isNew flag, old value (for color updates only)
  */
 export async function createOrUpdateVariable(
   token: ParsedToken,
   collection: VariableCollection,
   modeId: string
 ): Promise<{ variable: Variable; isNew: boolean; oldValue?: any }> {
-  // 既存変数を検索
+  // Find existing variable
   const existingVariable = await findVariableByName(collection, token.name);
 
   if (existingVariable) {
-    // 更新前の値を取得（色変数の場合のみ）
+    // Get old value (for color variables only)
     let oldValue;
     if (existingVariable.resolvedType === 'COLOR' && !token.isReference) {
       const oldFigmaValue = existingVariable.valuesByMode[modeId];
-      // RGB型の場合、W3C DTCG形式に変換
+      // Convert to W3C DTCG format if RGB type
       if (oldFigmaValue && typeof oldFigmaValue === 'object' && 'r' in oldFigmaValue) {
         oldValue = {
           colorSpace: 'srgb',
@@ -98,45 +98,45 @@ export async function createOrUpdateVariable(
       }
     }
 
-    // 更新
+    // Update existing
     const variable = updateVariable(existingVariable, token, modeId);
     return { variable, isNew: false, oldValue: oldValue };
   } else {
-    // 新規作成
+    // Create new
     const variable = createVariableFromToken(token, collection, modeId);
     return { variable, isNew: true };
   }
 }
 
 /**
- * トークンからVariableを作成
- * @param token パース済みトークン
+ * Create variable from token
+ * @param token Parsed token
  * @param collection Variable Collection
- * @param modeId モードID
- * @returns 作成されたVariable
+ * @param modeId Mode ID
+ * @returns Created variable
  */
 export function createVariableFromToken(
   token: ParsedToken,
   collection: VariableCollection,
   modeId: string
 ): Variable {
-  // Figma Variable Typeにマッピング
+  // Map to Figma variable type
   const resolvedType = tokenTypeToFigma(token.type);
 
-  // Variable作成
+  // Create variable
   const variable = figma.variables.createVariable(
-    token.name,      // スラッシュを含むVariable名
+    token.name,      // Variable name with slashes
     collection,
     resolvedType
   );
 
-  // 直接値のみ設定（参照はPhase 4で）
+  // Set direct values only (references handled in Phase 4)
   if (!token.isReference) {
     const figmaValue = convertTokenValueToFigmaValue(token.value, token.type);
     variable.setValueForMode(modeId, figmaValue);
   }
 
-  // 説明を設定
+  // Set description
   if (token.description) {
     variable.description = token.description;
   }
@@ -145,16 +145,16 @@ export function createVariableFromToken(
 }
 
 /**
- * トークン値をFigma値に変換
- * @param value トークンの値
- * @param type トークンの型
- * @returns Figma用の値
+ * Convert token value to Figma value
+ * @param value Token value
+ * @param type Token type
+ * @returns Figma value
  */
 function convertTokenValueToFigmaValue(value: any, type: string): any {
   if (type === 'color') {
     return convertW3CColorToFigmaRGB(value);
   }
 
-  // その他の型はそのまま
+  // Other types pass through
   return value;
 }

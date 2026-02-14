@@ -3,64 +3,64 @@ import { tokenTypeToFigma, figmaTypeToToken, TOKEN_TYPE_MAP } from './type-syste
 
 describe('type-system', () => {
   describe('tokenTypeToFigma', () => {
-    it('colorをCOLORに変換', () => {
+    it('converts color to COLOR', () => {
       expect(tokenTypeToFigma('color')).toBe('COLOR');
     });
 
-    it('floatをFLOATに変換', () => {
+    it('converts float to FLOAT', () => {
       expect(tokenTypeToFigma('float')).toBe('FLOAT');
     });
 
-    it('numberをFLOATに変換', () => {
+    it('converts number to FLOAT', () => {
       expect(tokenTypeToFigma('number')).toBe('FLOAT');
     });
 
-    it('stringをSTRINGに変換', () => {
+    it('converts string to STRING', () => {
       expect(tokenTypeToFigma('string')).toBe('STRING');
     });
 
-    it('booleanをBOOLEANに変換', () => {
+    it('converts boolean to BOOLEAN', () => {
       expect(tokenTypeToFigma('boolean')).toBe('BOOLEAN');
     });
 
-    it('未知の型はSTRINGにデフォルト', () => {
+    it('defaults unknown type to STRING', () => {
       expect(tokenTypeToFigma('unknown')).toBe('STRING');
       expect(tokenTypeToFigma('dimension')).toBe('STRING');
       expect(tokenTypeToFigma('font-family')).toBe('STRING');
       expect(tokenTypeToFigma('')).toBe('STRING');
     });
 
-    it('大文字小文字を区別', () => {
-      expect(tokenTypeToFigma('COLOR')).toBe('STRING'); // W3C型ではない
-      expect(tokenTypeToFigma('Color')).toBe('STRING'); // W3C型ではない
+    it('is case-sensitive', () => {
+      expect(tokenTypeToFigma('COLOR')).toBe('STRING'); // Not a W3C type
+      expect(tokenTypeToFigma('Color')).toBe('STRING'); // Not a W3C type
     });
   });
 
   describe('figmaTypeToToken', () => {
-    it('COLORをcolorに変換', () => {
+    it('converts COLOR to color', () => {
       expect(figmaTypeToToken('COLOR')).toBe('color');
     });
 
-    it('FLOATをfloatに変換', () => {
+    it('converts FLOAT to float', () => {
       expect(figmaTypeToToken('FLOAT')).toBe('float');
     });
 
-    it('STRINGをstringに変換', () => {
+    it('converts STRING to string', () => {
       expect(figmaTypeToToken('STRING')).toBe('string');
     });
 
-    it('BOOLEANをbooleanに変換', () => {
+    it('converts BOOLEAN to boolean', () => {
       expect(figmaTypeToToken('BOOLEAN')).toBe('boolean');
     });
 
-    it('未知の型はstringにデフォルト', () => {
+    it('defaults unknown type to string', () => {
       expect(figmaTypeToToken('UNKNOWN' as any)).toBe('string');
       expect(figmaTypeToToken('' as any)).toBe('string');
     });
   });
 
-  describe('Round-trip変換', () => {
-    it('W3C → Figma → W3C (color)', () => {
+  describe('Round-trip conversion', () => {
+    it('converts W3C → Figma → W3C (color)', () => {
       const original = 'color';
       const figma = tokenTypeToFigma(original);
       const roundTrip = figmaTypeToToken(figma);
@@ -69,7 +69,7 @@ describe('type-system', () => {
       expect(roundTrip).toBe(original);
     });
 
-    it('W3C → Figma → W3C (float)', () => {
+    it('converts W3C → Figma → W3C (float)', () => {
       const original = 'float';
       const figma = tokenTypeToFigma(original);
       const roundTrip = figmaTypeToToken(figma);
@@ -78,16 +78,16 @@ describe('type-system', () => {
       expect(roundTrip).toBe(original);
     });
 
-    it('W3C → Figma → W3C (number → float)', () => {
+    it('converts W3C → Figma → W3C (number → float)', () => {
       const original = 'number';
       const figma = tokenTypeToFigma(original);
       const roundTrip = figmaTypeToToken(figma);
 
       expect(figma).toBe('FLOAT');
-      expect(roundTrip).toBe('float'); // number は float に正規化される
+      expect(roundTrip).toBe('float'); // number is normalized to float
     });
 
-    it('W3C → Figma → W3C (string)', () => {
+    it('converts W3C → Figma → W3C (string)', () => {
       const original = 'string';
       const figma = tokenTypeToFigma(original);
       const roundTrip = figmaTypeToToken(figma);
@@ -96,7 +96,7 @@ describe('type-system', () => {
       expect(roundTrip).toBe(original);
     });
 
-    it('W3C → Figma → W3C (boolean)', () => {
+    it('converts W3C → Figma → W3C (boolean)', () => {
       const original = 'boolean';
       const figma = tokenTypeToFigma(original);
       const roundTrip = figmaTypeToToken(figma);
@@ -105,7 +105,7 @@ describe('type-system', () => {
       expect(roundTrip).toBe(original);
     });
 
-    it('Figma → W3C → Figma (COLOR)', () => {
+    it('converts Figma → W3C → Figma (COLOR)', () => {
       const original = 'COLOR';
       const w3c = figmaTypeToToken(original);
       const roundTrip = tokenTypeToFigma(w3c);
@@ -114,7 +114,7 @@ describe('type-system', () => {
       expect(roundTrip).toBe(original);
     });
 
-    it('Figma → W3C → Figma (FLOAT)', () => {
+    it('converts Figma → W3C → Figma (FLOAT)', () => {
       const original = 'FLOAT';
       const w3c = figmaTypeToToken(original);
       const roundTrip = tokenTypeToFigma(w3c);
@@ -123,7 +123,7 @@ describe('type-system', () => {
       expect(roundTrip).toBe(original);
     });
 
-    it('Figma → W3C → Figma (STRING)', () => {
+    it('converts Figma → W3C → Figma (STRING)', () => {
       const original = 'STRING';
       const w3c = figmaTypeToToken(original);
       const roundTrip = tokenTypeToFigma(w3c);
@@ -132,7 +132,7 @@ describe('type-system', () => {
       expect(roundTrip).toBe(original);
     });
 
-    it('Figma → W3C → Figma (BOOLEAN)', () => {
+    it('converts Figma → W3C → Figma (BOOLEAN)', () => {
       const original = 'BOOLEAN';
       const w3c = figmaTypeToToken(original);
       const roundTrip = tokenTypeToFigma(w3c);
@@ -143,7 +143,7 @@ describe('type-system', () => {
   });
 
   describe('TOKEN_TYPE_MAP', () => {
-    it('全てのマッピングが定義されている', () => {
+    it('has all mappings defined', () => {
       expect(TOKEN_TYPE_MAP.color).toBe('COLOR');
       expect(TOKEN_TYPE_MAP.float).toBe('FLOAT');
       expect(TOKEN_TYPE_MAP.number).toBe('FLOAT');
@@ -151,18 +151,18 @@ describe('type-system', () => {
       expect(TOKEN_TYPE_MAP.boolean).toBe('BOOLEAN');
     });
 
-    it('numberとfloatが同じFigma型にマップされる', () => {
+    it('maps number and float to same Figma type', () => {
       expect(TOKEN_TYPE_MAP.number).toBe(TOKEN_TYPE_MAP.float);
     });
 
-    it('マッピングの数が正しい', () => {
+    it('has correct number of mappings', () => {
       const keys = Object.keys(TOKEN_TYPE_MAP);
       expect(keys).toHaveLength(5); // color, float, number, string, boolean
     });
   });
 
-  describe('型の一貫性', () => {
-    it('全てのW3C型がFigmaにマップされる', () => {
+  describe('Type consistency', () => {
+    it('maps all W3C types to Figma', () => {
       const w3cTypes = ['color', 'float', 'number', 'string', 'boolean'];
 
       w3cTypes.forEach(type => {
@@ -173,7 +173,7 @@ describe('type-system', () => {
       });
     });
 
-    it('全てのFigma型がW3Cにマップされる', () => {
+    it('maps all Figma types to W3C', () => {
       const figmaTypes: VariableResolvedDataType[] = ['COLOR', 'FLOAT', 'STRING', 'BOOLEAN'];
 
       figmaTypes.forEach(type => {
@@ -184,11 +184,11 @@ describe('type-system', () => {
       });
     });
 
-    it('numberとfloatの両方がFLOATにマップされる', () => {
+    it('maps both number and float to FLOAT', () => {
       expect(tokenTypeToFigma('number')).toBe('FLOAT');
       expect(tokenTypeToFigma('float')).toBe('FLOAT');
 
-      // FLOATから逆変換すると最初に見つかった'float'になる
+      // Reverse conversion returns 'float' as the first match
       expect(figmaTypeToToken('FLOAT')).toBe('float');
     });
   });

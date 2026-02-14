@@ -1,7 +1,7 @@
-// Figma Variable Scope解決ロジック
+// Figma Variable scope resolution logic
 
 /**
- * スコープ設定の構成
+ * Scope configuration structure
  */
 interface ScopeConfig {
   collectionRules: {
@@ -16,14 +16,14 @@ interface ScopeConfig {
 }
 
 /**
- * デフォルトのスコープ設定
+ * Default scope configuration
  */
 const DEFAULT_CONFIG: ScopeConfig = {
   collectionRules: {
-    'primitive': { scopes: [] }  // Primitiveは使用不可
+    'primitive': { scopes: [] }  // Primitive collections are not directly usable
   },
   namePatterns: [
-    // 優先度順（上から順にマッチング）
+    // Priority order (matched top to bottom)
     { patterns: ['border'], scopes: ['STROKE_COLOR', 'STROKE_FLOAT'] },
     { patterns: ['stroke'], scopes: ['STROKE_COLOR'] },
     { patterns: ['fill', 'background', 'bg', 'surface'], scopes: ['FRAME_FILL'] },
@@ -37,59 +37,59 @@ const DEFAULT_CONFIG: ScopeConfig = {
 };
 
 /**
- * トークン型に基づいてスコープをフィルタリング
+ * Filter scopes by token type
  *
- * @param scopes フィルタ前のスコープ配列
- * @param tokenType トークンタイプ ('color' | 'float' | 'string' | 'boolean')
- * @returns フィルタ後のスコープ配列
+ * @param scopes Scope array before filtering
+ * @param tokenType Token type ('color' | 'float' | 'string' | 'boolean')
+ * @returns Filtered scope array
  */
 function filterScopesByType(scopes: VariableScope[], tokenType: string): VariableScope[] {
-  // 空配列はそのまま返す
+  // Return empty array as-is
   if (scopes.length === 0) {
     return scopes;
   }
 
-  // ALL_SCOPESはそのまま返す
+  // Return ALL_SCOPES as-is
   if (scopes.includes('ALL_SCOPES')) {
     return scopes;
   }
 
-  // COLOR型: _FLOATで終わるスコープを除外
+  // COLOR type: exclude _FLOAT scopes
   if (tokenType === 'color') {
     return scopes.filter(function(scope) {
       return !scope.endsWith('_FLOAT');
     });
   }
 
-  // FLOAT型: _COLORで終わるスコープを除外
+  // FLOAT type: exclude _COLOR scopes
   if (tokenType === 'float' || tokenType === 'number') {
     return scopes.filter(function(scope) {
       return !scope.endsWith('_COLOR');
     });
   }
 
-  // その他の型（string, boolean）はそのまま返す
+  // Other types (string, boolean) return as-is
   return scopes;
 }
 
 /**
- * Collection名とVariable名から適切なスコープを決定
+ * Determine appropriate scopes from collection and variable names
  *
- * ロジック:
- * 1. Collection名チェック（部分一致、大文字小文字無視）
- *    - "primitive"を含む → 空配列を返す（終了）
- * 2. Variable名パターンマッチング（部分一致、大文字小文字無視）
- *    - 最初にマッチしたパターンのスコープを返す（終了）
- * 3. デフォルトフォールバック
- *    - ALL_SCOPES を返す（寛容な設定）
- * 4. トークン型に基づくフィルタリング
- *    - COLOR型: _FLOATスコープを除外
- *    - FLOAT型: _COLORスコープを除外
+ * Logic:
+ * 1. Check collection name (partial match, case-insensitive)
+ *    - Contains "primitive" → return empty array (end)
+ * 2. Variable name pattern matching (partial match, case-insensitive)
+ *    - Return scopes of first matched pattern (end)
+ * 3. Default fallback
+ *    - Return ALL_SCOPES (permissive setting)
+ * 4. Filter by token type
+ *    - COLOR type: exclude _FLOAT scopes
+ *    - FLOAT type: exclude _COLOR scopes
  *
- * @param collectionName Collection名
- * @param variableName Variable名
- * @param tokenType トークンタイプ ('color' | 'float' | 'string' | 'boolean')
- * @returns 適用するスコープの配列
+ * @param collectionName Collection name
+ * @param variableName Variable name
+ * @param tokenType Token type ('color' | 'float' | 'string' | 'boolean')
+ * @returns Array of scopes to apply
  */
 export function resolveScopes(
   collectionName: string,
@@ -98,14 +98,14 @@ export function resolveScopes(
 ): VariableScope[] {
   const config = DEFAULT_CONFIG;
 
-  // Step 1: Collection名ルールのチェック
+  // Step 1: Check collection name rules
   for (const [pattern, rule] of Object.entries(config.collectionRules)) {
     if (collectionName.toLowerCase().includes(pattern.toLowerCase())) {
       return rule.scopes;
     }
   }
 
-  // Step 2: Variable名パターンマッチング
+  // Step 2: Variable name pattern matching
   let matchedScopes: VariableScope[] | null = null;
   for (const rule of config.namePatterns) {
     for (const pattern of rule.patterns) {
@@ -119,11 +119,11 @@ export function resolveScopes(
     }
   }
 
-  // Step 3: デフォルトフォールバック
+  // Step 3: Default fallback
   if (matchedScopes === null) {
     matchedScopes = ['ALL_SCOPES'];
   }
 
-  // Step 4: トークン型に基づくフィルタリング
+  // Step 4: Filter by token type
   return filterScopesByType(matchedScopes, tokenType);
 }

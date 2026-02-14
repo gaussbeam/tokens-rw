@@ -1,4 +1,4 @@
-// Alias（参照）の解決
+// Alias (reference) resolution
 
 import { parseReference } from '../parsers/reference-parser';
 import { VariableIdRegistry } from './variable-id-registry';
@@ -9,16 +9,16 @@ export interface VariableAlias {
 }
 
 /**
- * 参照文字列をVariableAliasに解決
- * @param refString 参照文字列（例: "{tmb-primitive-color.blue/80}"）
- * @param registry Variable IDレジストリ
- * @returns VariableAliasまたはエラー情報
+ * Resolve reference string to VariableAlias
+ * @param refString Reference string (e.g., "{tmb-primitive-color.blue/80}")
+ * @param registry Variable ID registry
+ * @returns VariableAlias or error info
  */
 export function resolveAlias(
   refString: string,
   registry: VariableIdRegistry
 ): VariableAlias | { error: string } {
-  // 参照文字列をパース
+  // Parse reference string
   const parsed = parseReference(refString);
 
   if (!parsed) {
@@ -27,7 +27,7 @@ export function resolveAlias(
 
   const { collectionName, variablePath } = parsed;
 
-  // Variable IDを取得
+  // Get variable ID
   if (!registry.has(collectionName, variablePath)) {
     const availableCollections = registry.getAllCollections().join(', ');
     return {
@@ -37,7 +37,7 @@ export function resolveAlias(
 
   const variableId = registry.get(collectionName, variablePath)!;
 
-  // VariableAliasオブジェクトを返す
+  // Return VariableAlias object
   return {
     type: 'VARIABLE_ALIAS',
     id: variableId

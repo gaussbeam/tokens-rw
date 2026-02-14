@@ -4,13 +4,13 @@ import { W3CTokenFile } from './types';
 
 describe('w3c-parser', () => {
   describe('parseW3CTokens', () => {
-    it('空のファイルでエラーをスロー', () => {
+    it('throws error for empty file', () => {
       const emptyFile: W3CTokenFile = {};
 
       expect(() => parseW3CTokens(emptyFile, 'empty.json')).toThrow('Empty token file');
     });
 
-    it('ネスト構造を正しくパース', () => {
+    it('parses nested structure correctly', () => {
       const nestedFile: W3CTokenFile = {
         'test-collection': {
           color: {
@@ -46,7 +46,7 @@ describe('w3c-parser', () => {
       expect(darkToken.description).toBeUndefined();
     });
 
-    it('フラット構造（スラッシュ区切り）を正しくパース', () => {
+    it('parses flat structure with slash separators', () => {
       const flatFile: W3CTokenFile = {
         'test-collection': {
           'color/primary/light': {
@@ -71,7 +71,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[1].type).toBe('float'); // 'number' -> 'float'
     });
 
-    it('ネストとフラットの混在構造をパース', () => {
+    it('parses mixed nested and flat structure', () => {
       const mixedFile: W3CTokenFile = {
         'test-collection': {
           color: {
@@ -94,7 +94,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[1].name).toBe('size/large');
     });
 
-    it('グループレベルの$typeを継承', () => {
+    it('inherits group-level $type', () => {
       const inheritedTypeFile: W3CTokenFile = {
         'test-collection': {
           color: {
@@ -116,7 +116,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[1].type).toBe('color');
     });
 
-    it('トークンレベルの$typeがグループレベルを上書き', () => {
+    it('overrides group-level $type with token-level $type', () => {
       const overrideFile: W3CTokenFile = {
         'test-collection': {
           values: {
@@ -139,7 +139,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[1].type).toBe('string'); // override
     });
 
-    it('Alias参照を検出', () => {
+    it('detects alias reference', () => {
       const aliasFile: W3CTokenFile = {
         'test-collection': {
           'color/primary': {
@@ -156,7 +156,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[0].value).toBe('{other-collection.base/color}');
     });
 
-    it('型のないトークンをスキップ', () => {
+    it('skips tokens without type', () => {
       const noTypeFile: W3CTokenFile = {
         'test-collection': {
           valid: {
@@ -165,7 +165,7 @@ describe('w3c-parser', () => {
           },
           invalid: {
             $value: '#ffffff'
-            // $type がない
+            // Missing $type
           }
         }
       };
@@ -176,7 +176,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[0].name).toBe('valid');
     });
 
-    it('深いネスト構造を処理', () => {
+    it('handles deeply nested structure', () => {
       const deepFile: W3CTokenFile = {
         'test-collection': {
           level1: {
@@ -200,7 +200,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[0].name).toBe('level1/level2/level3/level4/token');
     });
 
-    it('複数の型を含むファイルをパース', () => {
+    it('parses file with multiple types', () => {
       const multiTypeFile: W3CTokenFile = {
         'test-collection': {
           'color/primary': {
@@ -231,7 +231,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[3].type).toBe('boolean');
     });
 
-    it('完全パス（path）を正しく生成', () => {
+    it('generates complete path correctly', () => {
       const file: W3CTokenFile = {
         'my-collection': {
           color: {
@@ -250,7 +250,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[0].collectionName).toBe('my-collection');
     });
 
-    it('メタデータ（$で始まるキー）を無視', () => {
+    it('ignores metadata keys starting with $', () => {
       const metadataFile: W3CTokenFile = {
         'test-collection': {
           $description: 'Collection description',
@@ -273,7 +273,7 @@ describe('w3c-parser', () => {
   });
 
   describe('normalizeTokenType', () => {
-    it('numberをfloatに正規化', () => {
+    it('normalizes number to float', () => {
       const numberFile: W3CTokenFile = {
         'test-collection': {
           size: {
@@ -288,7 +288,7 @@ describe('w3c-parser', () => {
       expect(result.tokens[0].type).toBe('float');
     });
 
-    it('他の型はそのまま', () => {
+    it('keeps other types unchanged', () => {
       const typesFile: W3CTokenFile = {
         'test-collection': {
           color: {

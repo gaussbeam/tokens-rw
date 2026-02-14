@@ -1,75 +1,69 @@
-# Figma Variables Plugin 開発ガイド
+# Figma Plugin Development Guide
 
-W3C DTCG Design Tokens 形式のJSONファイルを読み込み、Figma Variables に登録するプラグインの開発手順書
+This guide covers development of a plugin to import W3C DTCG design tokens as Figma Variables.
 
-## 目次
+## Table of Contents
 
-1. [概要](#概要)
-2. [前提条件](#前提条件)
-3. [開発環境のセットアップ](#開発環境のセットアップ)
-4. [実装フェーズ](#実装フェーズ)
-5. [テストとデバッグ](#テストとデバッグ)
-6. [内部デプロイ](#内部デプロイ)
-7. [参考資料](#参考資料)
-
----
-
-## 概要
-
-### 目的
-
-このリポジトリ（`lucida-tokens`）で管理しているW3C形式のデザイントークンを、Figma上でVariablesとして登録・管理できるようにする。
-
-### スコープ
-
-- **入力**: `tokens/tmb/primitive-color.json`、`tokens/tmb/semantic-color.json` などのW3C DTCG形式のJSON
-- **出力**: Figma Variables（Collections, Modes, Variables）
-- **公開範囲**: 内部利用のみ（Figma Community公開なし）
-
-### 対応するトークンタイプ
-
-| W3C Token Type | Figma Variable Type | 備考 |
-|----------------|---------------------|------|
-| `color` | `COLOR` | sRGB形式 `{r, g, b, a}` |
-| `float` / `number` | `FLOAT` | 数値 |
-| `string` | `STRING` | 文字列 |
-| `boolean` | `BOOLEAN` | 真偽値 |
+1. [Overview](#overview)
+2. [Prerequisites](#prerequisites)
+3. [Setup](#setup)
+4. [Implementation](#implementation)
+5. [Testing](#testing)
+6. [Deployment](#deployment)
+7. [References](#references)
 
 ---
 
-## 前提条件
+## Overview
 
-### 必須スキル
+### Purpose
 
-- TypeScript / JavaScript の基礎知識
-- Figma Plugin API の基本理解
-- JSON パースとデータ構造の理解
+Import W3C DTCG format design tokens into Figma as Variables.
 
-### 必須ツール
+### Scope
 
-- **Figma Desktop App**（Mac または Windows）
-  - プラグイン開発はデスクトップアプリでのみ可能
-- **Node.js** 18.x 以上
-- **TypeScript** 4.x 以上
-- **エディタ**: VS Code 推奨
+- **Input**: W3C DTCG format JSON files
+- **Output**: Figma Variables (Collections and Variables)
+- **Audience**: Internal use only
 
-### 参照ドキュメント
+### Supported Token Types
 
-このガイドは以下の公式ドキュメントに基づいています：
-
-- [Create a plugin for development - Figma Help Center](https://help.figma.com/hc/en-us/articles/360042786733-Create-a-plugin-for-development)
-- [Working with Variables | Developer Docs](https://developers.figma.com/docs/plugins/working-with-variables/)
-- [figma.variables | Plugin API](https://developers.figma.com/docs/plugins/api/figma-variables/)
-- [Variable | Plugin API](https://www.figma.com/plugin-docs/api/Variable/)
-- [VariableCollection | Plugin API](https://www.figma.com/plugin-docs/api/VariableCollection/)
+| W3C Token Type | Figma Variable Type |
+|----------------|---------------------|
+| `color` | `COLOR` |
+| `float`/`number` | `FLOAT` |
+| `string` | `STRING` |
+| `boolean` | `BOOLEAN` |
 
 ---
 
-## 開発環境のセットアップ
+## Prerequisites
 
-### Step 1: 新規リポジトリの作成
+### Required Skills
 
-別リポジトリでプラグインを開発します。
+- TypeScript/JavaScript basics
+- Figma Plugin API fundamentals
+- JSON parsing and data structures
+
+### Required Tools
+
+- **Figma Desktop App** (Mac or Windows)
+- **Node.js** 18.x or higher
+- **TypeScript** 4.x or higher
+- **Editor**: VS Code recommended
+
+### Official Documentation
+
+- [Create a plugin for development](https://help.figma.com/hc/en-us/articles/360042786733-Create-a-plugin-for-development)
+- [Working with Variables](https://developers.figma.com/docs/plugins/working-with-variables/)
+- [figma.variables API](https://developers.figma.com/docs/plugins/api/figma-variables/)
+- [W3C Design Tokens Format](https://tr.designtokens.org/format/)
+
+---
+
+## Setup
+
+### 1. Create Project
 
 ```bash
 mkdir figma-w3c-token-importer
@@ -78,36 +72,32 @@ git init
 npm init -y
 ```
 
-### Step 2: プロジェクト構成
+### 2. Install Dependencies
 
-推奨ディレクトリ構造：
+```bash
+npm install --save-dev typescript @figma/plugin-typings esbuild
+```
+
+### 3. Project Structure
 
 ```
 figma-w3c-token-importer/
-├── manifest.json          # Figma Plugin設定ファイル
+├── manifest.json          # Figma plugin config
 ├── package.json
 ├── tsconfig.json
 ├── src/
-│   ├── code.ts           # メインロジック（Figmaサンドボックスで実行）
-│   ├── ui.html           # ユーザーインターフェース
+│   ├── code.ts           # Main logic (runs in Figma sandbox)
+│   ├── ui.html           # User interface
 │   ├── parsers/
-│   │   ├── w3c-parser.ts # W3C形式のパーサー
-│   │   └── types.ts      # 型定義
+│   │   ├── w3c-parser.ts # W3C format parser
+│   │   └── types.ts      # Type definitions
 │   └── figma/
-│       ├── collection-creator.ts  # VariableCollection作成
-│       └── variable-creator.ts    # Variable作成
-├── dist/                 # ビルド出力先
-└── README.md
+│       ├── collection-creator.ts
+│       └── variable-creator.ts
+└── dist/                 # Build output
 ```
 
-### Step 3: 依存関係のインストール
-
-```bash
-npm install --save-dev typescript @figma/plugin-typings
-npm install --save-dev esbuild
-```
-
-### Step 4: TypeScript設定
+### 4. Configure TypeScript
 
 `tsconfig.json`:
 
@@ -128,9 +118,7 @@ npm install --save-dev esbuild
 }
 ```
 
-### Step 5: manifest.json の作成
-
-Figmaプラグインの設定ファイル：
+### 5. Create manifest.json
 
 ```json
 {
@@ -147,51 +135,42 @@ Figmaプラグインの設定ファイル：
 }
 ```
 
-### Step 6: ビルドスクリプト
+### 6. Add Build Scripts
 
-`package.json` に追加：
+`package.json`:
 
 ```json
 {
   "scripts": {
     "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020",
-    "watch": "npm run build -- --watch",
-    "dev": "npm run watch"
+    "watch": "npm run build -- --watch"
   }
 }
 ```
 
-### Step 7: Figmaでプラグインを読み込む
+### 7. Load Plugin in Figma
 
-1. Figma Desktop Appを起動
-2. メニュー → **Plugins** → **Development** → **Import plugin from manifest...**
-3. `manifest.json` を選択
-
----
-
-## 実装フェーズ
-
-開発を段階的に進めるためのフェーズ分けです。
+1. Launch Figma Desktop App
+2. Go to menu → **Plugins** → **Development** → **Import plugin from manifest...**
+3. Select `manifest.json`
 
 ---
 
-### Phase 1: 基本的なプラグイン構造の構築
+## Implementation
 
-**目標**: Figmaプラグインとして動作する最小構成を作る
+### Phase 1: Basic Structure
 
-#### 1.1 基本的なコードファイルの作成
+Create minimal working plugin.
 
-`src/code.ts`:
+**src/code.ts**:
 
 ```typescript
-// プラグイン起動時に実行されるメインコード
 figma.showUI(__html__, { width: 400, height: 500 });
 
-// UIからのメッセージを受け取る
 figma.ui.onmessage = async (msg) => {
   if (msg.type === 'create-variables') {
-    figma.notify('Variables作成開始...');
-    // ここに実装を追加
+    figma.notify('Creating variables...');
+    // Add implementation here
   }
 
   if (msg.type === 'cancel') {
@@ -200,7 +179,7 @@ figma.ui.onmessage = async (msg) => {
 };
 ```
 
-`src/ui.html`:
+**src/ui.html**:
 
 ```html
 <!DOCTYPE html>
@@ -208,38 +187,12 @@ figma.ui.onmessage = async (msg) => {
 <head>
   <meta charset="utf-8">
   <title>W3C Token Importer</title>
-  <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      padding: 16px;
-    }
-    button {
-      width: 100%;
-      padding: 12px;
-      margin-top: 8px;
-      border: none;
-      border-radius: 4px;
-      background: #0066FF;
-      color: white;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    button:hover {
-      background: #0052CC;
-    }
-    #file-input {
-      width: 100%;
-      margin-top: 8px;
-    }
-  </style>
 </head>
 <body>
   <h2>W3C Token Importer</h2>
-  <p>JSONファイルを選択してください</p>
-
   <input type="file" id="file-input" accept=".json" />
-  <button id="import-btn">Variablesをインポート</button>
-  <button id="cancel-btn">キャンセル</button>
+  <button id="import-btn">Import Variables</button>
+  <button id="cancel-btn">Cancel</button>
 
   <script>
     document.getElementById('import-btn').onclick = () => {
@@ -254,67 +207,15 @@ figma.ui.onmessage = async (msg) => {
 </html>
 ```
 
-#### 1.2 動作確認
+Test: `npm run build` and run plugin in Figma.
 
-```bash
-npm run build
-```
+### Phase 2: W3C JSON Parser
 
-Figmaでプラグインを実行して、UIが表示されることを確認。
+Create type definitions and parser.
 
----
-
-### Phase 2: W3C JSONファイルの読み込み
-
-**目標**: ファイル選択してJSONを読み込めるようにする
-
-#### 2.1 型定義の作成
-
-`src/parsers/types.ts`:
+**src/parsers/types.ts**:
 
 ```typescript
-/**
- * W3C DTCG Design Tokens 型定義
- */
-
-export type ColorSpace = 'srgb' | 'display-p3' | 'hsl' | 'oklch';
-
-export interface W3CColorValue {
-  colorSpace: ColorSpace;
-  components: [number, number, number]; // [r, g, b] or [h, s, l] etc.
-  alpha: number;
-}
-
-export type W3CTokenValue =
-  | W3CColorValue
-  | string
-  | number
-  | boolean;
-
-export interface W3CToken {
-  $type?: 'color' | 'float' | 'string' | 'boolean';
-  $value: W3CTokenValue;
-  $description?: string;
-}
-
-export interface W3CTokenGroup {
-  [key: string]: W3CToken | W3CTokenGroup | string | undefined;
-  $type?: string;
-  $description?: string;
-}
-
-export interface W3CTokenFile {
-  [rootGroupName: string]: W3CTokenGroup;
-}
-```
-
-#### 2.2 JSONパーサーの実装
-
-`src/parsers/w3c-parser.ts`:
-
-```typescript
-import { W3CTokenFile, W3CToken, W3CTokenGroup } from './types';
-
 export interface ParsedToken {
   path: string;
   name: string;
@@ -322,11 +223,12 @@ export interface ParsedToken {
   value: any;
   description?: string;
 }
+```
 
-/**
- * W3C形式のJSONをパースし、フラットなトークンリストに変換
- */
-export function parseW3CTokens(json: W3CTokenFile): ParsedToken[] {
+**src/parsers/w3c-parser.ts**:
+
+```typescript
+export function parseW3CTokens(json: any): ParsedToken[] {
   const tokens: ParsedToken[] = [];
 
   for (const rootKey in json) {
@@ -338,220 +240,98 @@ export function parseW3CTokens(json: W3CTokenFile): ParsedToken[] {
 }
 
 function traverseTokenGroup(
-  group: W3CTokenGroup,
+  group: any,
   pathPrefix: string[],
   result: ParsedToken[],
   inheritedType?: string
 ) {
   for (const key in group) {
-    // $type, $description などのメタデータはスキップ
-    if (key.startsWith('$') && key !== '$type' && key !== '$value') {
+    if (key.startsWith('$') && key !== '$type') {
       continue;
     }
 
     const value = group[key];
 
-    // グループレベルの $type を継承
-    if (key === '$type' && typeof value === 'string') {
+    if (key === '$type') {
       inheritedType = value;
       continue;
     }
 
-    // トークンかどうかを判定
     if (isToken(value)) {
       const tokenType = value.$type || inheritedType;
-      if (!tokenType) {
-        console.warn(`Token ${key} has no type, skipping`);
-        continue;
-      }
+      if (!tokenType) continue;
 
       result.push({
         path: [...pathPrefix, key].join('.'),
         name: key,
-        type: tokenType as any,
+        type: tokenType,
         value: value.$value,
         description: value.$description,
       });
     } else if (typeof value === 'object' && value !== null) {
-      // グループの場合は再帰
-      const newInheritedType = (value as any).$type || inheritedType;
-      traverseTokenGroup(
-        value as W3CTokenGroup,
-        [...pathPrefix, key],
-        result,
-        newInheritedType
-      );
+      const newType = value.$type || inheritedType;
+      traverseTokenGroup(value, [...pathPrefix, key], result, newType);
     }
   }
 }
 
-function isToken(obj: any): obj is W3CToken {
+function isToken(obj: any): boolean {
   return obj && typeof obj === 'object' && '$value' in obj;
 }
 ```
 
-#### 2.3 UIでのファイル読み込み
+### Phase 3: Variable Creation
 
-`src/ui.html` を更新：
+Create Figma Variables from parsed tokens.
 
-```html
-<script>
-  const fileInput = document.getElementById('file-input');
-  let loadedTokens = null;
-
-  fileInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      try {
-        loadedTokens = JSON.parse(event.target.result);
-        console.log('Loaded tokens:', loadedTokens);
-      } catch (error) {
-        alert('JSONの読み込みに失敗しました: ' + error.message);
-      }
-    };
-    reader.readAsText(file);
-  });
-
-  document.getElementById('import-btn').onclick = () => {
-    if (!loadedTokens) {
-      alert('先にJSONファイルを選択してください');
-      return;
-    }
-
-    parent.postMessage(
-      { pluginMessage: { type: 'create-variables', tokens: loadedTokens } },
-      '*'
-    );
-  };
-</script>
-```
-
----
-
-### Phase 3: Figma Variables API の統合
-
-**目標**: Variable Collection と Variable を作成する
-
-#### 3.1 Variable Collection 作成
-
-`src/figma/collection-creator.ts`:
+**src/figma/collection-creator.ts**:
 
 ```typescript
-/**
- * Variable Collection を作成または取得
- */
 export async function createOrGetCollection(
-  collectionName: string
+  name: string
 ): Promise<VariableCollection> {
-  const existingCollections = await figma.variables.getLocalVariableCollectionsAsync();
+  const existing = await figma.variables.getLocalVariableCollectionsAsync();
+  const found = existing.find((c) => c.name === name);
 
-  // 既存のコレクションを検索
-  const existing = existingCollections.find((c) => c.name === collectionName);
-  if (existing) {
-    console.log(`Existing collection found: ${collectionName}`);
-    return existing;
-  }
+  if (found) return found;
 
-  // 新規作成
-  const collection = figma.variables.createVariableCollection(collectionName);
-  console.log(`Created new collection: ${collectionName}`);
-  return collection;
-}
-
-/**
- * Collection にモードを追加
- */
-export function addModeToCollection(
-  collection: VariableCollection,
-  modeName: string
-): string {
-  const existingMode = collection.modes.find((m) => m.name === modeName);
-  if (existingMode) {
-    return existingMode.modeId;
-  }
-
-  const modeId = collection.addMode(modeName);
-  collection.renameMode(modeId, modeName);
-  return modeId;
+  return figma.variables.createVariableCollection(name);
 }
 ```
 
-#### 3.2 Variable 作成
-
-`src/figma/variable-creator.ts`:
+**src/figma/variable-creator.ts**:
 
 ```typescript
-import { ParsedToken } from '../parsers/types';
-
-/**
- * W3C Color値をFigma RGB形式に変換
- */
-function convertW3CColorToFigmaRGB(colorValue: any): RGB | RGBA {
+function convertColorValue(colorValue: any): RGBA {
   if (typeof colorValue === 'string') {
-    // HEX形式の場合はパース（簡易実装）
     return parseHexColor(colorValue);
   }
 
   if (colorValue.colorSpace === 'srgb') {
     const [r, g, b] = colorValue.components;
-    const alpha = colorValue.alpha ?? 1;
-
-    return { r, g, b, a: alpha };
+    return { r, g, b, a: colorValue.alpha ?? 1 };
   }
 
-  // その他の色空間は未対応
   throw new Error(`Unsupported color space: ${colorValue.colorSpace}`);
 }
 
 function parseHexColor(hex: string): RGBA {
-  // #RRGGBB or #RRGGBBAA
-  const cleanHex = hex.replace('#', '');
-  const r = parseInt(cleanHex.substring(0, 2), 16) / 255;
-  const g = parseInt(cleanHex.substring(2, 4), 16) / 255;
-  const b = parseInt(cleanHex.substring(4, 6), 16) / 255;
-  const a = cleanHex.length === 8
-    ? parseInt(cleanHex.substring(6, 8), 16) / 255
+  const clean = hex.replace('#', '');
+  const r = parseInt(clean.substring(0, 2), 16) / 255;
+  const g = parseInt(clean.substring(2, 4), 16) / 255;
+  const b = parseInt(clean.substring(4, 6), 16) / 255;
+  const a = clean.length === 8
+    ? parseInt(clean.substring(6, 8), 16) / 255
     : 1;
 
   return { r, g, b, a };
 }
 
-/**
- * トークンからVariableを作成
- */
-export function createVariableFromToken(
+export function createVariable(
   token: ParsedToken,
   collection: VariableCollection,
   modeId: string
 ): Variable {
-  // Figma Variable Type にマッピング
-  const resolvedType = mapTokenTypeToFigmaType(token.type);
-
-  // Variable作成
-  const variable = figma.variables.createVariable(
-    token.name,
-    collection,
-    resolvedType
-  );
-
-  // 値を設定
-  const figmaValue = convertTokenValueToFigmaValue(token.value, token.type);
-  variable.setValueForMode(modeId, figmaValue);
-
-  // 説明を設定
-  if (token.description) {
-    variable.description = token.description;
-  }
-
-  return variable;
-}
-
-function mapTokenTypeToFigmaType(
-  tokenType: string
-): VariableResolvedDataType {
   const typeMap: Record<string, VariableResolvedDataType> = {
     color: 'COLOR',
     float: 'FLOAT',
@@ -560,63 +340,63 @@ function mapTokenTypeToFigmaType(
     boolean: 'BOOLEAN',
   };
 
-  return typeMap[tokenType] || 'STRING';
-}
+  const figmaType = typeMap[token.type] || 'STRING';
 
-function convertTokenValueToFigmaValue(value: any, type: string): any {
-  if (type === 'color') {
-    return convertW3CColorToFigmaRGB(value);
+  const variable = figma.variables.createVariable(
+    token.name,
+    collection,
+    figmaType
+  );
+
+  const value = token.type === 'color'
+    ? convertColorValue(token.value)
+    : token.value;
+
+  variable.setValueForMode(modeId, value);
+
+  if (token.description) {
+    variable.description = token.description;
   }
 
-  // その他の型はそのまま
-  return value;
+  return variable;
 }
 ```
 
-#### 3.3 メインロジックの統合
+### Phase 4: Main Integration
 
-`src/code.ts` を更新：
+**src/code.ts**:
 
 ```typescript
 import { parseW3CTokens } from './parsers/w3c-parser';
 import { createOrGetCollection } from './figma/collection-creator';
-import { createVariableFromToken } from './figma/variable-creator';
+import { createVariable } from './figma/variable-creator';
 
 figma.showUI(__html__, { width: 400, height: 500 });
 
 figma.ui.onmessage = async (msg) => {
   if (msg.type === 'create-variables') {
     try {
-      const tokensJson = msg.tokens;
+      const tokens = parseW3CTokens(msg.tokens);
 
-      // W3C形式をパース
-      const parsedTokens = parseW3CTokens(tokensJson);
-      console.log(`Parsed ${parsedTokens.length} tokens`);
-
-      // Collection名を取得（ルートキーから）
-      const rootKey = Object.keys(tokensJson)[0];
-      const collectionName = rootKey || 'Imported Tokens';
-
-      // Variable Collection作成
+      const collectionName = Object.keys(msg.tokens)[0] || 'Imported Tokens';
       const collection = await createOrGetCollection(collectionName);
-      const defaultModeId = collection.modes[0].modeId;
+      const modeId = collection.modes[0].modeId;
 
-      // 各トークンをVariableとして作成
-      let createdCount = 0;
-      for (const token of parsedTokens) {
+      let count = 0;
+      for (const token of tokens) {
         try {
-          createVariableFromToken(token, collection, defaultModeId);
-          createdCount++;
+          createVariable(token, collection, modeId);
+          count++;
         } catch (error) {
-          console.error(`Failed to create variable for ${token.path}:`, error);
+          console.error(`Failed: ${token.path}`, error);
         }
       }
 
-      figma.notify(`✅ ${createdCount}個のVariablesを作成しました`);
+      figma.notify(`✅ Created ${count} variables`);
       figma.closePlugin();
 
     } catch (error) {
-      figma.notify(`❌ エラー: ${error.message}`);
+      figma.notify(`❌ Error: ${error.message}`);
       console.error(error);
     }
   }
@@ -627,56 +407,38 @@ figma.ui.onmessage = async (msg) => {
 };
 ```
 
----
+### Phase 5: Reference Resolution
 
-### Phase 4: リファレンス解決の実装
+Handle `{token.reference}` format.
 
-**目標**: `{token.reference}` 形式の参照を解決する
-
-#### 4.1 リファレンス検出と解決
-
-`src/parsers/w3c-parser.ts` に追加：
+**src/parsers/reference-parser.ts**:
 
 ```typescript
-/**
- * トークン値がリファレンスかどうかを判定
- */
 function isReference(value: any): boolean {
   return typeof value === 'string' && value.startsWith('{') && value.endsWith('}');
 }
 
-/**
- * リファレンスパスを抽出
- * "{tmb-primitive-color.blue/80}" → "tmb-primitive-color.blue/80"
- */
-function extractReferencePath(ref: string): string {
+function extractPath(ref: string): string {
   return ref.slice(1, -1);
 }
 
-/**
- * リファレンスを解決
- */
 export function resolveReferences(tokens: ParsedToken[]): ParsedToken[] {
-  const tokenMap = new Map<string, ParsedToken>();
+  const map = new Map<string, ParsedToken>();
 
-  // トークンマップを作成
   for (const token of tokens) {
-    tokenMap.set(token.path, token);
+    map.set(token.path, token);
   }
 
-  // リファレンスを解決
   for (const token of tokens) {
     if (isReference(token.value)) {
-      const refPath = extractReferencePath(token.value);
-      const referencedToken = tokenMap.get(refPath);
+      const path = extractPath(token.value);
+      const referenced = map.get(path);
 
-      if (!referencedToken) {
-        console.warn(`Reference not found: ${token.value} in ${token.path}`);
-        continue;
+      if (referenced) {
+        token.value = referenced.value;
+      } else {
+        console.warn(`Reference not found: ${path}`);
       }
-
-      // 値を解決（循環参照は考慮していない簡易版）
-      token.value = referencedToken.value;
     }
   }
 
@@ -684,200 +446,114 @@ export function resolveReferences(tokens: ParsedToken[]): ParsedToken[] {
 }
 ```
 
-`src/code.ts` で使用：
+Use in `code.ts`:
 
 ```typescript
-// W3C形式をパース
-let parsedTokens = parseW3CTokens(tokensJson);
-
-// リファレンスを解決
-parsedTokens = resolveReferences(parsedTokens);
+let tokens = parseW3CTokens(msg.tokens);
+tokens = resolveReferences(tokens);
 ```
 
 ---
 
-### Phase 5: エラーハンドリングとUI改善
+## Testing
 
-**目標**: エラー処理とユーザーフィードバックを改善
+### Test Files
 
-#### 5.1 進捗表示の追加
-
-`src/ui.html` に進捗表示を追加：
-
-```html
-<div id="progress" style="display: none;">
-  <p>インポート中...</p>
-  <progress id="progress-bar" max="100" value="0"></progress>
-</div>
-```
-
-#### 5.2 エラーメッセージの改善
-
-`src/code.ts`:
-
-```typescript
-try {
-  // ... 処理
-} catch (error) {
-  const errorMessage = error instanceof Error ? error.message : String(error);
-
-  figma.notify(`❌ エラーが発生しました`, { error: true });
-
-  // UIにエラーを送信
-  figma.ui.postMessage({
-    type: 'error',
-    message: errorMessage,
-  });
-}
-```
-
----
-
-### Phase 6: 複数モードのサポート（オプション）
-
-**目標**: Light/Dark などの複数モードに対応
-
-W3C形式では通常モードは含まれませんが、複数ファイル（例: `light.json`, `dark.json`）を読み込んで、それぞれ異なるモードとして登録する実装を追加できます。
-
-```typescript
-export function createVariablesWithModes(
-  collectionName: string,
-  modesData: Array<{ modeName: string; tokens: ParsedToken[] }>
-) {
-  const collection = createOrGetCollection(collectionName);
-
-  // モードを作成
-  const modeIds = modesData.map(({ modeName }) => {
-    return addModeToCollection(collection, modeName);
-  });
-
-  // 各トークンを各モードで設定
-  // （実装詳細は省略）
-}
-```
-
----
-
-## テストとデバッグ
-
-### テストファイルの準備
-
-`lucida-tokens` リポジトリから実際のJSONをコピー：
+Copy actual JSON files from your token repository:
 
 ```bash
-# プラグインリポジトリ内にテスト用ディレクトリを作成
 mkdir test-data
-cp /path/to/lucida-tokens/tokens/tmb/primitive-color.json test-data/
+cp /path/to/tokens/*.json test-data/
 ```
 
-### デバッグ方法
+### Debugging
 
-1. **Console.log を活用**
+1. **Console logging**:
    ```typescript
-   console.log('Parsed tokens:', parsedTokens);
+   console.log('Parsed tokens:', tokens);
    ```
 
-2. **Figma Plugin Console**
-   - Figma Desktop App でプラグイン実行中に `Cmd+Option+I` (Mac) でDevToolsを開く
+2. **DevTools**:
+   - Open DevTools with `Cmd+Option+I` (Mac) while running plugin
 
-3. **段階的テスト**
-   - Phase 1 → Phase 2 → ... と順番に動作確認
+3. **Incremental testing**:
+   - Test Phase 1 → Phase 2 → Phase 3... step by step
 
-### よくあるエラーと対処法
+### Common Errors
 
-| エラー | 原因 | 解決方法 |
-|--------|------|----------|
-| `Cannot read property 'modes' of undefined` | Collection作成失敗 | `createOrGetCollection` の戻り値を確認 |
-| `Invalid color value` | W3C色空間の変換失敗 | `convertW3CColorToFigmaRGB` の実装を確認 |
-| `Reference not found` | リファレンスパスが間違っている | トークンマップのキーとパスが一致しているか確認 |
+| Error | Cause | Solution |
+|-------|-------|----------|
+| `Cannot read property 'modes' of undefined` | Collection creation failed | Check `createOrGetCollection` return value |
+| `Invalid color value` | Color conversion failed | Check `convertColorValue` implementation |
+| `Reference not found` | Invalid reference path | Verify token map keys match reference paths |
 
 ---
 
-## 内部デプロイ
+## Deployment
 
-### 配布方法（内部利用）
+### Internal Distribution
 
-Figma Community に公開せず、チーム内で使用する方法：
+**Method 1: Share manifest file**
 
-#### 方法1: マニフェストファイル共有
-
-1. ビルド済みプラグインをZIP化
+1. Build plugin:
    ```bash
    npm run build
-   zip -r figma-w3c-importer.zip manifest.json dist/
+   zip -r plugin.zip manifest.json dist/
    ```
 
-2. チームメンバーに配布
+2. Share ZIP file with team
 
-3. 各自が **Import plugin from manifest...** で読み込み
+3. Team members load via **Import plugin from manifest...**
 
-#### 方法2: Organization Plugins（Figma Business/Enterprise）
+**Method 2: Organization Plugins** (Figma Business/Enterprise)
 
-Figma Businessプラン以上の場合：
-
-1. Figma Desktop App で **Plugins** → **Development** → **Publish plugin**
-2. **Organization only** を選択
-3. 組織内でのみ利用可能に
+1. Go to **Plugins** → **Development** → **Publish plugin**
+2. Select **Organization only**
+3. Plugin available to organization members
 
 ---
 
-## 参考資料
+## References
 
-### 公式ドキュメント
+### Official Documentation
 
-- [Create a plugin for development - Figma Help Center](https://help.figma.com/hc/en-us/articles/360042786733-Create-a-plugin-for-development)
-- [Working with Variables | Developer Docs](https://developers.figma.com/docs/plugins/working-with-variables/)
-- [figma.variables | Plugin API](https://developers.figma.com/docs/plugins/api/figma-variables/)
-- [Variable | Plugin API](https://www.figma.com/plugin-docs/api/Variable/)
-- [VariableCollection | Plugin API](https://www.figma.com/plugin-docs/api/VariableCollection/)
+- [Create a plugin for development](https://help.figma.com/hc/en-us/articles/360042786733-Create-a-plugin-for-development)
+- [Working with Variables](https://developers.figma.com/docs/plugins/working-with-variables/)
+- [figma.variables API](https://developers.figma.com/docs/plugins/api/figma-variables/)
+- [Variable API](https://www.figma.com/plugin-docs/api/Variable/)
+- [VariableCollection API](https://www.figma.com/plugin-docs/api/VariableCollection/)
 
-### W3C Design Tokens 仕様
+### W3C Specification
 
 - [Design Tokens Community Group Format](https://tr.designtokens.org/format/)
 
-### コミュニティ事例
+---
 
-- [variables2css – Writing a Figma plugin - 9elements](https://9elements.com/blog/variables2css-writing-a-figma-plugin/)
+## Development Checklist
+
+- [ ] Phase 1: Plugin runs in Figma
+- [ ] Phase 2: JSON file loads successfully
+- [ ] Phase 2: W3C format parses correctly
+- [ ] Phase 3: Variable Collection creates
+- [ ] Phase 3: COLOR variables create
+- [ ] Phase 3: FLOAT/STRING/BOOLEAN variables create
+- [ ] Phase 4: `{reference}` format resolves
+- [ ] Phase 5: Error messages display appropriately
+- [ ] Deploy: Team members can use plugin
 
 ---
 
-## 開発の進め方まとめ
+## Next Steps
 
-### 推奨順序
+After completing this guide, consider these extensions:
 
-1. **Phase 1**: 基本構造 → Figmaでプラグインが起動することを確認
-2. **Phase 2**: JSONファイル読み込み → ファイル選択とパースができることを確認
-3. **Phase 3**: Variables作成 → 1つのトークンがVariableとして登録されることを確認
-4. **Phase 4**: リファレンス解決 → セマンティックトークンが正しく参照されることを確認
-5. **Phase 5**: エラーハンドリング → 実運用に耐える品質に
-6. **Phase 6**: 複数モード対応（必要に応じて）
-
-### 開発時のチェックリスト
-
-- [ ] Phase 1: プラグインがFigmaで起動する
-- [ ] Phase 2: JSONファイルを読み込める
-- [ ] Phase 2: W3C形式を正しくパースできる
-- [ ] Phase 3: Variable Collection が作成される
-- [ ] Phase 3: COLOR型のVariableが作成される
-- [ ] Phase 3: FLOAT/STRING/BOOLEAN型のVariableが作成される
-- [ ] Phase 4: `{reference}` 形式が解決される
-- [ ] Phase 5: エラー時に適切なメッセージが表示される
-- [ ] Phase 5: 進捗状況がわかる
-- [ ] 内部デプロイ: チームメンバーが使用できる
+- **Bidirectional sync**: Export Figma Variables → W3C JSON
+- **Diff updates**: Update only changed variables
+- **Validation**: Check W3C format validity
+- **Preview**: Show token list before import
+- **OKLCH support**: Add OKLCH color space
 
 ---
 
-## 次のステップ
-
-このガイドに従ってプラグインを開発した後、以下の拡張機能を検討できます：
-
-- **双方向同期**: Figma Variables → W3C JSON へのエクスポート機能
-- **差分更新**: 既存のVariablesを削除せず、変更分のみ更新
-- **バリデーション**: W3C形式の妥当性チェック
-- **プレビュー**: インポート前にトークン一覧を表示
-- **OKLCH対応**: OKLCH色空間のサポート追加
-
----
-
-**作成日**: 2026-02-06
-**対象リポジトリ**: `lucida-tokens`
+**Created**: 2026-02-06
+**Last Updated**: 2026-02-14

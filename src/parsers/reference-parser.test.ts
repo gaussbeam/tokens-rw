@@ -3,21 +3,21 @@ import { isReference, parseReference } from './reference-parser';
 
 describe('reference-parser', () => {
   describe('isReference', () => {
-    it('有効な参照文字列を検出', () => {
+    it('detects valid reference strings', () => {
       expect(isReference('{collection.token}')).toBe(true);
       expect(isReference('{tmb-primitive-color.blue/80}')).toBe(true);
       expect(isReference('{a.b}')).toBe(true);
     });
 
-    it('無効な形式を拒否', () => {
+    it('rejects invalid formats', () => {
       expect(isReference('collection.token')).toBe(false);
       expect(isReference('{collection.token')).toBe(false);
       expect(isReference('collection.token}')).toBe(false);
       expect(isReference('')).toBe(false);
-      expect(isReference('{}')).toBe(true); // 括弧は正しいが空
+      expect(isReference('{}')).toBe(true); // Brackets correct but empty
     });
 
-    it('非文字列の値を拒否', () => {
+    it('rejects non-string values', () => {
       expect(isReference(null)).toBe(false);
       expect(isReference(undefined)).toBe(false);
       expect(isReference(123)).toBe(false);
@@ -26,7 +26,7 @@ describe('reference-parser', () => {
       expect(isReference([])).toBe(false);
     });
 
-    it('オブジェクト値を拒否', () => {
+    it('rejects object values', () => {
       const colorValue = {
         colorSpace: 'srgb',
         components: [1, 0, 0],
@@ -37,7 +37,7 @@ describe('reference-parser', () => {
   });
 
   describe('parseReference', () => {
-    it('正常な参照文字列をパース', () => {
+    it('parses valid reference string', () => {
       const result = parseReference('{collection.token}');
 
       expect(result).not.toBeNull();
@@ -45,7 +45,7 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('token');
     });
 
-    it('スラッシュ区切りのVariable名をパース', () => {
+    it('parses slash-separated variable name', () => {
       const result = parseReference('{tmb-primitive-color.blue/80}');
 
       expect(result).not.toBeNull();
@@ -53,7 +53,7 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('blue/80');
     });
 
-    it('複数階層のVariable名をパース', () => {
+    it('parses multi-level variable name', () => {
       const result = parseReference('{my-collection.color/primary/light}');
 
       expect(result).not.toBeNull();
@@ -61,7 +61,7 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('color/primary/light');
     });
 
-    it('ハイフン・アンダースコアを含む名前をパース', () => {
+    it('parses names with hyphens and underscores', () => {
       const result = parseReference('{my-collection_v2.base_color-dark}');
 
       expect(result).not.toBeNull();
@@ -69,7 +69,7 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('base_color-dark');
     });
 
-    it('Collection名にドットが含まれる場合は最初のドットで分割', () => {
+    it('splits at first dot when collection name contains dots', () => {
       const result = parseReference('{collection.v1.token.name}');
 
       expect(result).not.toBeNull();
@@ -77,40 +77,40 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('v1.token.name');
     });
 
-    it('ドットがない参照はnullを返す', () => {
+    it('returns null for reference without dot', () => {
       const result = parseReference('{collectiontoken}');
 
       expect(result).toBeNull();
     });
 
-    it('空の括弧はnullを返す', () => {
+    it('returns null for empty brackets', () => {
       const result = parseReference('{}');
 
       expect(result).toBeNull();
     });
 
-    it('無効な形式はnullを返す', () => {
+    it('returns null for invalid formats', () => {
       expect(parseReference('collection.token')).toBeNull();
       expect(parseReference('{collection.token')).toBeNull();
       expect(parseReference('collection.token}')).toBeNull();
       expect(parseReference('')).toBeNull();
     });
 
-    it('非参照文字列はnullを返す', () => {
+    it('returns null for non-reference strings', () => {
       expect(parseReference('#ffffff')).toBeNull();
       expect(parseReference('normal string')).toBeNull();
       expect(parseReference('123')).toBeNull();
     });
 
-    it('Collection名のみ（ドット後が空）はnullを返す', () => {
+    it('handles collection name only (empty after dot)', () => {
       const result = parseReference('{collection.}');
 
       expect(result).not.toBeNull();
       expect(result!.collectionName).toBe('collection');
-      expect(result!.variablePath).toBe(''); // 空文字列
+      expect(result!.variablePath).toBe(''); // Empty string
     });
 
-    it('Variable名のみ（ドット前が空）を処理', () => {
+    it('handles variable name only (empty before dot)', () => {
       const result = parseReference('{.token}');
 
       expect(result).not.toBeNull();
@@ -118,7 +118,7 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('token');
     });
 
-    it('スペースを含む参照を処理', () => {
+    it('handles references with spaces', () => {
       const result = parseReference('{my collection.my token}');
 
       expect(result).not.toBeNull();
@@ -127,8 +127,8 @@ describe('reference-parser', () => {
     });
   });
 
-  describe('統合テスト', () => {
-    it('isReferenceとparseReferenceの連携', () => {
+  describe('integration tests', () => {
+    it('works with isReference and parseReference together', () => {
       const validRef = '{collection.token}';
       const invalidRef = 'collection.token';
 
@@ -146,7 +146,7 @@ describe('reference-parser', () => {
       }
     });
 
-    it('実際のW3C DTCG参照例をパース', () => {
+    it('parses real W3C DTCG reference examples', () => {
       const examples = [
         { input: '{tmb-primitive-color.blue/80}', collection: 'tmb-primitive-color', variable: 'blue/80' },
         { input: '{semantic-color.color/primary}', collection: 'semantic-color', variable: 'color/primary' },
