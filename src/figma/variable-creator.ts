@@ -73,20 +73,34 @@ function updateVariable(
  * @param token パース済みトークン
  * @param collection Variable Collection
  * @param modeId モードID
- * @returns 作成または更新されたVariable
+ * @returns 作成または更新されたVariable、isNewフラグ、更新前の値（色変数の更新時のみ）
  */
 export async function createOrUpdateVariable(
   token: ParsedToken,
   collection: VariableCollection,
   modeId: string
-): Promise<{ variable: Variable; isNew: boolean }> {
+): Promise<{ variable: Variable; isNew: boolean; oldValue?: any }> {
   // 既存変数を検索
   const existingVariable = await findVariableByName(collection, token.name);
 
   if (existingVariable) {
+    // 更新前の値を取得（色変数の場合のみ）
+    let oldValue;
+    if (existingVariable.resolvedType === 'COLOR' && !token.isReference) {
+      const oldFigmaValue = existingVariable.valuesByMode[modeId];
+      // RGB型の場合、W3C DTCG形式に変換
+      if (oldFigmaValue && typeof oldFigmaValue === 'object' && 'r' in oldFigmaValue) {
+        oldValue = {
+          colorSpace: 'srgb',
+          components: [oldFigmaValue.r, oldFigmaValue.g, oldFigmaValue.b],
+          alpha: oldFigmaValue.a !== undefined ? oldFigmaValue.a : 1
+        };
+      }
+    }
+
     // 更新
     const variable = updateVariable(existingVariable, token, modeId);
-    return { variable, isNew: false };
+    return { variable, isNew: false, oldValue: oldValue };
   } else {
     // 新規作成
     const variable = createVariableFromToken(token, collection, modeId);

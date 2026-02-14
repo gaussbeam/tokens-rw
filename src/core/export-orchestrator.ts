@@ -28,12 +28,19 @@ export interface ExportResult {
 export async function exportTokens(
   extractOptions: ExtractionOptions = {},
   exportOptions: ExportOptions = {
-    colorFormat: 'hex',
+    colorFormat: 'srgb',
     grouping: 'auto',
     includeMetadata: true
   }
 ): Promise<ExportResult> {
   const errors: ExportError[] = [];
+
+  // Apply default values for missing options
+  const finalExportOptions: ExportOptions = {
+    colorFormat: exportOptions.colorFormat || 'srgb',
+    grouping: exportOptions.grouping || 'auto',
+    includeMetadata: exportOptions.includeMetadata !== undefined ? exportOptions.includeMetadata : true
+  };
 
   try {
     console.log('=== Token Exporter ===');
@@ -48,7 +55,7 @@ export async function exportTokens(
 
     // Phase 2: Convert to W3C format
     console.log('Converting to W3C DTCG format...');
-    const w3cFiles = exportToW3C(tokenFiles, exportOptions);
+    const w3cFiles = exportToW3C(tokenFiles, finalExportOptions);
 
     // Phase 3: Serialize to JSON strings
     let files;

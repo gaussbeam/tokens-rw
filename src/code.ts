@@ -7,6 +7,34 @@ import { exportTokens, ExportResult } from './core/export-orchestrator';
 figma.showUI(__html__, { width: 400, height: 600 });
 
 figma.ui.onmessage = async (msg) => {
+  if (msg.type === 'check-existing-variables') {
+    try {
+      // Get all existing collections and variables
+      const collections = await figma.variables.getLocalVariableCollectionsAsync();
+      const existingVariables: { [collectionName: string]: string[] } = {};
+
+      for (const collection of collections) {
+        existingVariables[collection.name] = [];
+        for (const varId of collection.variableIds) {
+          const variable = await figma.variables.getVariableByIdAsync(varId);
+          if (variable) {
+            existingVariables[collection.name].push(variable.name);
+          }
+        }
+      }
+
+      // Send existing variables to UI
+      figma.ui.postMessage({
+        type: 'existing-variables-checked',
+        existingVariables: existingVariables
+      });
+
+    } catch (error) {
+      console.error('Check existing variables error:', error);
+      figma.notify(`❌ Variable check error: ${(error as Error).message}`);
+    }
+  }
+
   if (msg.type === 'import-tokens') {
     try {
       // Use the import orchestrator
@@ -22,7 +50,7 @@ figma.ui.onmessage = async (msg) => {
 
     } catch (error) {
       console.error('Error:', error);
-      figma.notify(`❌ インポートエラー: ${(error as Error).message}`);
+      figma.notify(`❌ Import error: ${(error as Error).message}`);
     }
   }
 
@@ -59,7 +87,7 @@ figma.ui.onmessage = async (msg) => {
     } catch (error) {
       console.error('Load collections error:', error);
       console.error('Error stack:', (error as Error).stack);
-      figma.notify(`❌ Collectionの読み込みエラー: ${(error as Error).message}`);
+      figma.notify(`❌ Collection load error: ${(error as Error).message}`);
     }
   }
 
@@ -80,11 +108,11 @@ figma.ui.onmessage = async (msg) => {
       });
 
       // Show success notification
-      figma.notify(`✓ ${result.summary.totalVariables}個の変数をエクスポートしました`);
+      figma.notify(`✓ Exported ${result.summary.totalVariables} variables`);
 
     } catch (error) {
       console.error('Export error:', error);
-      figma.notify(`❌ エクスポートエラー: ${(error as Error).message}`);
+      figma.notify(`❌ Export error: ${(error as Error).message}`);
     }
   }
 

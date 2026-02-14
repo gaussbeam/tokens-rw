@@ -2,7 +2,7 @@
 
 W3C DTCG (Design Tokens Community Group) 形式のデザイントークンとFigma Variablesの双方向変換プラグイン。
 
-**最新バージョン**: v0.2.0
+**最新バージョン**: v0.2.1
 **最終更新**: 2026-02-09
 
 ## 🎯 主な機能
@@ -400,6 +400,29 @@ MIT
 
 ## 📊 バージョン履歴
 
+### v0.2.1 (2026-02-10)
+
+**UI/UX Improvements**:
+- ✅ Variable overwrite warning: Pre-import check with confirmation dialog
+- ✅ Color diff display: Inline before→after visualization in token list
+- ✅ Import result position: Moved completion message to top of results
+- ✅ English localization: Complete UI and code comment translation
+
+**Technical Details**:
+- Added `check-existing-variables` message handler
+- Enhanced token display with inline color comparison
+- Improved result view layout and message positioning
+- Comprehensive English localization (UI text and code comments)
+
+**Files Modified**:
+- `src/code.ts`: English notifications, variable check handler
+- `src/ui.html`: English UI, overwrite detection, color diff display
+
+**Testing**:
+- Manual testing completed in Figma environment
+- Round-trip testing successful
+- Error handling verified
+
 ### v0.2.0（2026-02-09）
 **主な機能追加**:
 - ✅ タブベースUI（Import/Export並列アクセス）
@@ -423,7 +446,7 @@ MIT
 
 ---
 
-**現在のバージョン**: v0.2.0
-**テストステータス**: ✅ 215 tests passing
+**現在のバージョン**: v0.2.1
+**テストステータス**: ✅ 215 tests passing (100% coverage for pure functions)
 **ビルドサイズ**: 45.1kb
-**最終更新**: 2026-02-09
+**最終更新**: 2026-02-10

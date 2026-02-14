@@ -1,0 +1,45 @@
+{
+  "test-nested-primitive": {
+    "$description": "Partial update test - mix of existing and new tokens",
+    "color": {
+      "red": {
+        "100": {
+          "$description": "Updated deep red (overwrites existing)",
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [1, 0, 0],
+            "alpha": 1
+          }
+        }
+      },
+      "green": {
+        "100": {
+          "$description": "New green token (does not exist)",
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0, 1, 0],
+            "alpha": 1
+          }
+        },
+        "50": {
+          "$description": "New light green token (does not exist)",
+          "$type": "color",
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [0.5, 1, 0.5],
+            "alpha": 1
+          }
+        }
+      }
+    },
+    "size": {
+      "small": {
+        "$description": "Updated small size (overwrites existing)",
+        "$type": "number",
+        "$value": 10
+      }
+    }
+  }
+}
