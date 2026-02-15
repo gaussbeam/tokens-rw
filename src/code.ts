@@ -3,6 +3,9 @@
 
 import { importTokens, ImportResult } from './core/import-orchestrator';
 import { exportTokens, ExportResult } from './core/export-orchestrator';
+import { parseConfigFile } from './config/scope-config-parser';
+import { mergeWithDefaults } from './config/scope-config-merger';
+import { exportDefaultConfig, getDefaultConfigFileName } from './config/scope-config-exporter';
 
 figma.showUI(__html__, { width: 400, height: 600 });
 
@@ -37,9 +40,48 @@ figma.ui.onmessage = async (msg) => {
 
   if (msg.type === 'import-tokens') {
     try {
+      // Parse scope config if provided
+      let scopeConfig;
+      if (msg.scopeConfig) {
+        console.log('DEBUG: Received scopeConfig:', msg.scopeConfig);
+        console.log('DEBUG: scopeConfig.content type:', typeof msg.scopeConfig.content);
+        console.log('DEBUG: scopeConfig.content:', msg.scopeConfig.content);
+        const parseResult = parseConfigFile(msg.scopeConfig.content, msg.scopeConfig.name);
+        if (!parseResult.isValid) {
+          const errorMessages = parseResult.errors
+            .filter(e => e.type === 'fatal')
+            .map(e => e.message)
+            .join('\n');
+          figma.notify(`❌ Invalid scope config: ${errorMessages}`);
+          return;
+        }
+        scopeConfig = mergeWithDefaults(parseResult.config);
+
+        // Log merged config for user verification
+        console.log('=== Merged Scope Configuration ===');
+        console.log('Restricted collections:', JSON.stringify(scopeConfig.restrictedCollections, null, 2));
+        console.log('Variable rules:');
+        scopeConfig.variableRules.forEach((r, i) => {
+          console.log(`  [${i}] pattern: "${r.pattern}", scopes: ${JSON.stringify(r.scopes)}`);
+        });
+        console.log('==================================');
+
+        // Log warnings if any
+        const warnings = parseResult.errors.filter(e => e.type === 'warning');
+        if (warnings.length > 0) {
+          console.warn('Scope config warnings:', warnings);
+        }
+      } else {
+        // No config provided - using defaults
+        console.log('=== Using Default Scope Configuration ===');
+        console.log('No custom config provided. Using built-in defaults.');
+        console.log('=========================================');
+      }
+
       // Use the import orchestrator
       const result: ImportResult = await importTokens({
-        files: msg.files
+        files: msg.files,
+        scopeConfig: scopeConfig
       });
 
       // Send result to UI
@@ -113,6 +155,27 @@ figma.ui.onmessage = async (msg) => {
     } catch (error) {
       console.error('Export error:', error);
       figma.notify(`❌ Export error: ${(error as Error).message}`);
+    }
+  }
+
+  if (msg.type === 'export-config') {
+    try {
+      // Export default scope configuration
+      const configJson = exportDefaultConfig();
+      const fileName = getDefaultConfigFileName();
+
+      // Send config to UI for download
+      figma.ui.postMessage({
+        type: 'export-config-complete',
+        fileName: fileName,
+        content: configJson
+      });
+
+      figma.notify(`✓ Exported default scope configuration`);
+
+    } catch (error) {
+      console.error('Export config error:', error);
+      figma.notify(`❌ Config export error: ${(error as Error).message}`);
     }
   }
 

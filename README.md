@@ -63,6 +63,157 @@ Variables containing specific strings get appropriate scopes enabled:
 
 **Default behavior**: Variables matching none of these patterns get ALL_SCOPES enabled.
 
+## 🎛️ Custom Scope Configuration (v0.3+)
+
+You can customize scope assignment rules during import using a JSON configuration file.
+
+### Quick Start
+
+1. **Export default configuration**:
+   - Open **Export** tab
+   - Click **Export Default Config**
+   - Save `scope-config-default.json`
+
+2. **Edit configuration file**:
+   ```json
+   {
+     "version": "1.0",
+     "fallback": "ALL_SCOPES",
+     "namePatterns": [
+       {
+         "patterns": ["surface", "fill"],
+         "scopes": ["FRAME_FILL", "SHAPE_FILL"]
+       }
+     ]
+   }
+   ```
+
+3. **Import with custom configuration**:
+   - Open **Import** tab
+   - Select token files
+   - Select configuration file (optional)
+   - Click **Import**
+
+### Configuration Format
+
+The configuration file uses W3C DTCG format with the following structure:
+
+```json
+{
+  "$schema": "https://w3c.io/dtcg/scope-config-schema.json",
+  "version": "1.0",
+  "fallback": "ALL_SCOPES",
+  "collectionRules": {
+    "primitive": { "scopes": [] },
+    "base": { "scopes": [] }
+  },
+  "namePatterns": [
+    {
+      "patterns": ["surface"],
+      "scopes": ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"]
+    },
+    {
+      "patterns": ["text", "content"],
+      "scopes": ["TEXT_FILL"]
+    }
+  ]
+}
+```
+
+**Key Fields**:
+
+- **`version`** (required): Schema version (currently "1.0")
+- **`fallback`** (optional): Behavior for tokens that don't match any pattern
+  - `"ALL_SCOPES"` (default): Enable all scopes
+  - `"NONE"`: No scopes (alias-only, not directly usable in Figma)
+- **`collectionRules`** (optional): Collection name → scope mapping
+  - Overrides default rules for specific collections
+- **`namePatterns`** (optional): Pattern-based scope assignment
+  - Custom patterns are checked first (higher priority)
+  - Then default patterns are checked (fallback)
+
+### Merge Behavior
+
+Custom configuration is merged with defaults:
+
+```
+Custom namePatterns (checked first)
+   ↓ no match
+Default namePatterns
+   ↓ no match
+Use fallback setting (default: ALL_SCOPES)
+```
+
+### Examples
+
+**Override "surface" pattern to add more scopes**:
+```json
+{
+  "version": "1.0",
+  "namePatterns": [
+    {
+      "patterns": ["surface"],
+      "scopes": ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"]
+    }
+  ]
+}
+```
+
+**Restrict primitive collections**:
+```json
+{
+  "version": "1.0",
+  "collectionRules": {
+    "primitive": { "scopes": [] },
+    "base": { "scopes": [] }
+  }
+}
+```
+
+**Strict pattern matching (disable fallback)**:
+```json
+{
+  "version": "1.0",
+  "fallback": "NONE",
+  "namePatterns": [
+    {
+      "patterns": ["text", "content"],
+      "scopes": ["TEXT_FILL"]
+    },
+    {
+      "patterns": ["bg", "background"],
+      "scopes": ["FRAME_FILL", "SHAPE_FILL"]
+    }
+  ]
+}
+```
+With `"fallback": "NONE"`, tokens that don't match any pattern will have no scopes (empty array). They cannot be used directly in Figma but can be referenced as aliases.
+
+### Valid Scope Names
+
+```typescript
+'ALL_SCOPES' | 'ALL_FILLS' |
+'FRAME_FILL' | 'SHAPE_FILL' | 'TEXT_FILL' |
+'STROKE_COLOR' | 'EFFECT_COLOR' |
+'STROKE_FLOAT' | 'EFFECT_FLOAT' |
+'WIDTH_HEIGHT' | 'GAP' | 'CORNER_RADIUS' | 'OPACITY'
+```
+
+**Note**: The plugin automatically filters scopes based on token type. For example, `TEXT_FILL` (COLOR scope) will not be applied to number tokens.
+
+### Validation
+
+The plugin validates configuration files and shows clear error messages:
+
+```
+❌ Fatal: Invalid scope name "INVALID_SCOPE" in namePatterns[2]
+❌ Fatal: Invalid fallback value "INVALID". Must be "ALL_SCOPES" or "NONE"
+❌ Fatal: Missing required field "version"
+
+⚠️  Warning: Unknown field "customField" (ignored)
+⚠️  Warning: Pattern "border" overrides default rule
+```
+
 ## 🚀 Usage
 
 ### 1. Setup

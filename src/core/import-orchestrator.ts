@@ -15,9 +15,11 @@ import { createOrUpdateVariable } from '../figma/variable-creator';
 import { VariableIdRegistry } from '../figma/variable-id-registry';
 import { resolveAlias } from '../figma/alias-resolver';
 import { resolveScopes } from '../figma/scope-resolver';
+import { ScopeConfig } from '../config/scope-config-schema';
 
 export interface ImportOptions {
   files: Array<{ name: string; content: any }>;
+  scopeConfig?: ScopeConfig;  // Optional custom scope configuration
   onProgress?: (phase: 'parse' | 'create' | 'alias', current: number, total: number) => void;
 }
 
@@ -100,6 +102,7 @@ export async function importTokens(options: ImportOptions): Promise<ImportResult
     options.files,
     registry,
     errors,
+    options.scopeConfig,
     options.onProgress
   );
 
@@ -297,6 +300,7 @@ async function processVariables(
   originalFiles: Array<{ name: string; content: any }>,
   registry: VariableIdRegistry,
   errors: ImportError[],
+  scopeConfig?: ScopeConfig,
   onProgress?: (phase: 'parse' | 'create' | 'alias', current: number, total: number) => void
 ): Promise<ImportResultCollection[]> {
   console.log('\n=== Pass 1: Creating Variables and collecting IDs ===');
@@ -374,7 +378,8 @@ async function processVariables(
         const scopes = resolveScopes(
           tokenFile.collectionName,
           token.name,
-          token.type
+          token.type,
+          scopeConfig
         );
         variable.scopes = scopes;
 

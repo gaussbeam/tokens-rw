@@ -729,6 +729,22 @@
       <input type="file" id="file-input" accept=".json" multiple />
     </div>
 
+    <!-- Scope config selection (optional) -->
+    <div class="file-input-wrapper" style="margin-top: 12px;">
+      <label style="font-size: 12px; font-weight: 600; color: #666; display: block; margin-bottom: 4px;">
+        Scope Configuration (optional)
+      </label>
+      <input type="file" id="config-input" accept=".json" />
+      <div id="config-status" style="display: none; margin-top: 4px; padding: 4px 8px; background: #e8f4fd; border-radius: 4px; font-size: 11px; color: #18a0fb;">
+        <span>✓ </span>
+        <span id="config-name" style="font-weight: 600;"></span>
+        <button id="config-clear" style="margin-left: 8px; padding: 0 6px; font-size: 11px; border: none; background: transparent; color: #666; cursor: pointer;">×</button>
+      </div>
+      <button id="view-config-btn" style="margin-top: 8px; width: 100%; padding: 6px 12px; font-size: 12px; border: 1px solid #ccc; background: white; border-radius: 4px; cursor: pointer; color: #333;">
+        View Configuration
+      </button>
+    </div>
+
     <!-- File list (with errors/warnings) -->
     <div id="import-files" class="error-section">
       <div class="error-list"></div>
@@ -787,10 +803,40 @@
     </div>
   </div>
 
+  <!-- Config viewer modal -->
+  <div id="config-viewer-modal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 700px; max-height: 80vh;">
+      <div class="modal-header">
+        <h3>Scope Configuration</h3>
+        <button id="config-viewer-close" style="position: absolute; right: 16px; top: 16px; border: none; background: transparent; font-size: 24px; cursor: pointer; color: #999;">×</button>
+      </div>
+      <div class="modal-body" style="max-height: 60vh; overflow-y: auto;">
+        <div style="margin-bottom: 12px; padding: 8px 12px; background: #f0f7ff; border-left: 3px solid #18a0fb; border-radius: 4px; font-size: 12px; color: #333;">
+          <strong id="config-viewer-status">Using default configuration</strong>
+        </div>
+        <pre id="config-viewer-content" style="background: #f9f9f9; padding: 12px; border-radius: 4px; font-size: 11px; line-height: 1.5; overflow-x: auto; margin: 0;"></pre>
+      </div>
+      <div class="modal-footer">
+        <button id="config-viewer-close-btn" class="button primary">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Export tab -->
   <div id="export-tab" class="tab-content">
     <h2>Export tokens</h2>
     <p>Export Figma variables to W3C DTCG format</p>
+
+    <!-- Scope configuration export -->
+    <div style="margin-bottom: 16px; padding: 12px; background: #f9f9f9; border-radius: 4px;">
+      <h3 style="font-size: 14px; margin: 0 0 8px 0;">Scope Configuration</h3>
+      <p style="font-size: 12px; color: #666; margin: 0 0 8px 0;">
+        Export default scope configuration to customize it
+      </p>
+      <button id="export-config-btn" class="btn-secondary" style="width: 100%;">
+        Export Default Config
+      </button>
+    </div>
 
     <!-- Collection selection -->
     <div class="collection-selector">
@@ -834,15 +880,70 @@
         errors: [],
         fileErrors: new Map(), // Map<fileName, errors[]>
         allFiles: new Map(), // Map<fileName, {name, content, isValid, errors}>
-        result: null
+        result: null,
+        scopeConfig: null // Scope configuration file {name, content}
       },
       export: {
         collections: [],
         selectedCollections: [],
         errors: [],
         result: null
-      }
+      },
+      // Current merged scope configuration (for display)
+      mergedScopeConfig: null
     };
+
+    // Default scope configuration (mirrors DEFAULT_CONFIG in scope-config-merger.ts)
+    const DEFAULT_SCOPE_CONFIG = {
+      restrictedCollections: [
+        { name: 'primitive', ignoreVariableRules: false }
+      ],
+      variableRules: [
+        { pattern: 'border', scopes: ['STROKE_COLOR', 'STROKE_FLOAT'] },
+        { pattern: 'background', scopes: ['FRAME_FILL'] },
+        { pattern: 'surface', scopes: ['FRAME_FILL'] },
+        { pattern: 'shadow', scopes: ['EFFECT_COLOR', 'EFFECT_FLOAT'] },
+        { pattern: 'radius', scopes: ['CORNER_RADIUS'] },
+        { pattern: 'width', scopes: ['WIDTH_HEIGHT'] },
+        { pattern: 'height', scopes: ['WIDTH_HEIGHT'] },
+        { pattern: 'spacing', scopes: ['GAP'] },
+        { pattern: 'content', scopes: ['TEXT_FILL', 'SHAPE_FILL'] }
+      ]
+    };
+
+    // Initialize with default config
+    state.mergedScopeConfig = DEFAULT_SCOPE_CONFIG;
+
+    // Show configuration viewer modal
+    function showConfigViewer() {
+      const modal = document.getElementById('config-viewer-modal');
+      const status = document.getElementById('config-viewer-status');
+      const content = document.getElementById('config-viewer-content');
+
+      if (state.import.scopeConfig) {
+        status.textContent = `Custom configuration loaded: ${state.import.scopeConfig.name}`;
+      } else {
+        status.textContent = 'Using default configuration (no custom config loaded)';
+      }
+
+      // Format and display the merged configuration
+      const displayConfig = {
+        _note: 'This is the merged configuration that will be used for import',
+        _defaultConfigDescription: 'ALL_SCOPES (all tokens can be used in all scopes by default)',
+        restrictedCollections: state.mergedScopeConfig.restrictedCollections,
+        _restrictedCollectionsDescription: 'Collections with scope NONE by default. ignoreVariableRules=true: strict (variableRules cannot override). ignoreVariableRules=false: flexible (variableRules can add scopes)',
+        variableRules: state.mergedScopeConfig.variableRules,
+        _variableRulesDescription: 'Pattern-based scope assignment. Custom rules are checked first (higher priority)'
+      };
+
+      content.textContent = JSON.stringify(displayConfig, null, 2);
+      modal.style.display = 'flex';
+    }
+
+    // Close configuration viewer
+    function closeConfigViewer() {
+      document.getElementById('config-viewer-modal').style.display = 'none';
+    }
 
     // Basic JSON validation for file selection
     function validateJSONStructure(content, fileName) {
@@ -1072,6 +1173,66 @@
       updateFileList();
     });
 
+    // Config file input functionality
+    const configInput = document.getElementById('config-input');
+    const configStatus = document.getElementById('config-status');
+    const configName = document.getElementById('config-name');
+    const configClear = document.getElementById('config-clear');
+
+    configInput.addEventListener('change', async (e) => {
+      if (e.target.files.length === 0) {
+        state.import.scopeConfig = null;
+        configStatus.style.display = 'none';
+        return;
+      }
+
+      const file = e.target.files[0];
+      const content = await file.text();
+
+      // Basic validation: check if it's valid JSON
+      try {
+        const parsed = JSON.parse(content);
+        state.import.scopeConfig = {
+          name: file.name,
+          content: content
+        };
+
+        // Apply custom config (no merge with defaults)
+        // This is a simple preview on the UI side
+        // The actual processing happens in the plugin code
+        const customConfig = parsed;
+        state.mergedScopeConfig = {
+          restrictedCollections: customConfig.restrictedCollections || [],
+          variableRules: customConfig.variableRules || []
+        };
+
+        configName.textContent = file.name;
+        configStatus.style.display = 'flex';
+      } catch (error) {
+        alert(`Invalid JSON in config file: ${error.message}`);
+        configInput.value = '';
+        state.import.scopeConfig = null;
+        state.mergedScopeConfig = DEFAULT_SCOPE_CONFIG;
+        configStatus.style.display = 'none';
+      }
+    });
+
+    configClear.onclick = () => {
+      configInput.value = '';
+      state.import.scopeConfig = null;
+      state.mergedScopeConfig = DEFAULT_SCOPE_CONFIG;
+      configStatus.style.display = 'none';
+    };
+
+    // View configuration button
+    document.getElementById('view-config-btn').onclick = () => {
+      showConfigViewer();
+    };
+
+    // Close config viewer modal
+    document.getElementById('config-viewer-close').onclick = closeConfigViewer;
+    document.getElementById('config-viewer-close-btn').onclick = closeConfigViewer;
+
     importBtn.onclick = () => {
       if (state.import.files.length === 0) {
         alert('Please select JSON files first');
@@ -1093,7 +1254,8 @@
       parent.postMessage({
         pluginMessage: {
           type: 'import-tokens',
-          files: state.import.files
+          files: state.import.files,
+          scopeConfig: state.import.scopeConfig
         }
       }, '*');
     }
@@ -1126,6 +1288,15 @@
             collections: selectedCollections,
             includeMetadata: true
           }
+        }
+      }, '*');
+    };
+
+    // Export config button functionality
+    document.getElementById('export-config-btn').onclick = () => {
+      parent.postMessage({
+        pluginMessage: {
+          type: 'export-config'
         }
       }, '*');
     };
@@ -1300,6 +1471,10 @@
 
       if (msg.type === 'export-complete') {
         handleExportComplete(msg.result);
+      }
+
+      if (msg.type === 'export-config-complete') {
+        handleExportConfigComplete(msg.fileName, msg.content);
       }
 
       if (msg.type === 'collections-loaded') {
@@ -1477,6 +1652,11 @@
           downloadFile(file.fileName, file.content);
         }
       }
+    }
+
+    function handleExportConfigComplete(fileName, content) {
+      console.log(`UI: Downloading config file: ${fileName}`);
+      downloadFile(fileName, content);
     }
 
     function handleCollectionsLoaded(collections) {
