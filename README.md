@@ -407,7 +407,7 @@ It shows detailed errors if problems exist:
 ## 📂 Project Structure
 
 ```
-token_io/
+tokens_rw/
 ├── manifest.json                  # Figma plugin config
 ├── package.json                   # v0.2.2
 ├── tsconfig.json
