@@ -113,8 +113,8 @@ function traverseTokenGroup(
  * @returns True if token
  */
 function isToken(obj: any): obj is W3CToken {
-  // Has $type or $value (validation happens later)
-  return obj && typeof obj === 'object' && ('$value' in obj || '$type' in obj);
+  // Only check for $value - $type can be inherited from parent
+  return obj && typeof obj === 'object' && '$value' in obj;
 }
 
 /**

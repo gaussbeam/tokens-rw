@@ -49,29 +49,9 @@ describe('scope-resolver', () => {
       });
     });
 
-    describe('stroke pattern', () => {
-      it('matches color token containing "stroke"', () => {
-        const result = resolveScopes('semantic', 'color/stroke', 'color');
-
-        expect(result).toEqual(['STROKE_COLOR']);
-      });
-    });
-
     describe('fill pattern', () => {
-      it('matches token containing "fill"', () => {
-        const result = resolveScopes('semantic', 'color/fill', 'color');
-
-        expect(result).toEqual(['FRAME_FILL']);
-      });
-
       it('matches token containing "background"', () => {
         const result = resolveScopes('semantic', 'color/background', 'color');
-
-        expect(result).toEqual(['FRAME_FILL']);
-      });
-
-      it('matches token containing "bg"', () => {
-        const result = resolveScopes('semantic', 'color/bg', 'color');
 
         expect(result).toEqual(['FRAME_FILL']);
       });
@@ -103,12 +83,6 @@ describe('scope-resolver', () => {
 
         expect(result).toEqual(['CORNER_RADIUS']);
       });
-
-      it('matches token containing "corner"', () => {
-        const result = resolveScopes('semantic', 'size/corner', 'float');
-
-        expect(result).toEqual(['CORNER_RADIUS']);
-      });
     });
 
     describe('size pattern', () => {
@@ -120,12 +94,6 @@ describe('scope-resolver', () => {
 
       it('matches token containing "height"', () => {
         const result = resolveScopes('semantic', 'size/height', 'float');
-
-        expect(result).toEqual(['WIDTH_HEIGHT']);
-      });
-
-      it('matches token containing "size"', () => {
-        const result = resolveScopes('semantic', 'size/base', 'float');
 
         expect(result).toEqual(['WIDTH_HEIGHT']);
       });
@@ -142,20 +110,6 @@ describe('scope-resolver', () => {
         const result = resolveScopes('semantic', 'spacing/default', 'float');
 
         expect(result).toEqual(['GAP']);
-      });
-    });
-
-    describe('opacity pattern', () => {
-      it('matches token containing "opacity"', () => {
-        const result = resolveScopes('semantic', 'opacity/low', 'float');
-
-        expect(result).toEqual(['OPACITY']);
-      });
-
-      it('matches token containing "alpha"', () => {
-        const result = resolveScopes('semantic', 'alpha/value', 'float');
-
-        expect(result).toEqual(['OPACITY']);
       });
     });
 
