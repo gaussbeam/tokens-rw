@@ -26,3 +26,4 @@ npm-debug.log*
 # Claude AI
 .claude/plans/
 *.local.json
+*.local.md

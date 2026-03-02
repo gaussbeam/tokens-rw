@@ -1,23 +1,31 @@
-# Claude Code プロジェクト設定
+# Claude Code Project Configuration
 
-## 言語設定
+## Project Overview
 
-**重要**: このプロジェクトでは、計画（Plan Mode）を含むすべてのドキュメントを**日本語**で作成してください。
+Figma plugin for bidirectional conversion between W3C DTCG design tokens and Figma Variables.
 
-- 計画ファイル: 日本語で記述
-- コードコメント: 英語（v0.2.3で完全英語化済み）
-- コミットメッセージ: 英語
-- README: 英語（v0.2.3で完全英語化済み）
+**Current Version**: v0.3.1 (Released: 2026-03-02)
+**Next Version**: v0.4 (Planning Phase)
 
-## プロジェクト概要
+## Development Guidelines
 
-W3C DTCG形式のデザイントークンとFigma Variablesの双方向変換を行うFigmaプラグイン。
+- Maintain backward compatibility
+- Target test coverage >95%
+- Avoid breaking changes
+- Staged releases (v0.3: Scope configuration, v0.4: Font types)
 
-現在のバージョン: v0.2.3
+## Architecture
 
-## 開発方針
+- **Core Layer**: Type conversion, orchestrators
+- **Parser Layer**: W3C DTCG parsing, validation
+- **Figma Layer**: Figma API integration
+- **Config Layer**: Scope configuration management
 
-- 後方互換性を維持
-- テストカバレッジ >95% を目指す
-- 破壊的変更は避ける
-- 段階的なリリース（v0.3: スコープ設定、v0.4: フォント型）
+## Language Policy
+
+- **Code comments**: English
+- **Documentation** (README, RELEASES.md, etc.): English
+- **Commit messages**: English
+- **Release notes**: English
+
+For personal language preferences, create a `CLAUDE.local.md` file in the `.claude/` directory (not tracked by Git).
