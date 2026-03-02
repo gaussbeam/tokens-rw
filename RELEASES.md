@@ -1,5 +1,34 @@
 # Release Notes
 
+## v0.3.1 - Cleanup and Configuration (2026-03-02)
+
+### 🐛 Bug Fixes
+
+- Fixed 10 test failures introduced in v0.3.0
+  - `scope-resolver`: Removed 7 obsolete test cases for deleted patterns (v0.3.0 intentionally reduced from 17 to 9 patterns)
+  - `w3c-parser`: Fixed group-level $type incorrectly identified as tokens
+- All 208 tests now passing (7 tests removed)
+
+### 🧹 Cleanup
+
+- Removed obsolete test files (`tokens/tmb/` directory)
+- Removed OS-generated files (`.DS_Store`)
+- Updated version consistency across project files
+
+### 🛠️ Configuration
+
+- Enhanced `.vscode/settings.json` with TypeScript development settings
+- Cleaned up `.claudeignore` non-existent directory references
+- Simplified `docs/README.md` structure documentation
+
+### 📦 Maintenance
+
+- Synchronized package.json version to 0.3.1
+- No breaking changes - fully backward compatible with v0.3.0
+- Build and test verification passed
+
+---
+
 ## v0.3.0 - Custom Scope Configuration (2026-02-15)
 
 ### 🎉 New Features

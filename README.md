@@ -2,8 +2,8 @@
 
 Convert design tokens between W3C DTCG format and Figma Variables.
 
-**Latest Version**: v0.3.0
-**Last Updated**: 2026-02-15
+**Latest Version**: v0.3.1
+**Last Updated**: 2026-03-02
 
 ## 🎯 Key Features
 
@@ -617,7 +617,7 @@ MIT
 
 ---
 
-**Current Version**: v0.2.2
-**Test Status**: ✅ 215 tests passing (100% coverage for pure functions)
+**Current Version**: v0.3.1
+**Test Status**: ✅ 208 tests passing (100% coverage for pure functions)
 **Build Size**: 45.8kb
-**Last Updated**: 2026-02-13
+**Last Updated**: 2026-03-02
