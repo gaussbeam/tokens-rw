@@ -5,7 +5,7 @@ describe('reference-parser', () => {
   describe('isReference', () => {
     it('detects valid reference strings', () => {
       expect(isReference('{collection.token}')).toBe(true);
-      expect(isReference('{tmb-primitive-color.blue/80}')).toBe(true);
+      expect(isReference('{tmb-primitive-color.blue.80}')).toBe(true);
       expect(isReference('{a.b}')).toBe(true);
     });
 
@@ -45,8 +45,8 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('token');
     });
 
-    it('parses slash-separated variable name', () => {
-      const result = parseReference('{tmb-primitive-color.blue/80}');
+    it('parses dot-separated variable name', () => {
+      const result = parseReference('{tmb-primitive-color.blue.80}');
 
       expect(result).not.toBeNull();
       expect(result!.collectionName).toBe('tmb-primitive-color');
@@ -54,7 +54,7 @@ describe('reference-parser', () => {
     });
 
     it('parses multi-level variable name', () => {
-      const result = parseReference('{my-collection.color/primary/light}');
+      const result = parseReference('{my-collection.color.primary.light}');
 
       expect(result).not.toBeNull();
       expect(result!.collectionName).toBe('my-collection');
@@ -69,12 +69,12 @@ describe('reference-parser', () => {
       expect(result!.variablePath).toBe('base_color-dark');
     });
 
-    it('splits at first dot when collection name contains dots', () => {
+    it('splits at first dot and converts remaining dots to slashes', () => {
       const result = parseReference('{collection.v1.token.name}');
 
       expect(result).not.toBeNull();
       expect(result!.collectionName).toBe('collection');
-      expect(result!.variablePath).toBe('v1.token.name');
+      expect(result!.variablePath).toBe('v1/token/name');
     });
 
     it('returns null for reference without dot', () => {
@@ -148,9 +148,9 @@ describe('reference-parser', () => {
 
     it('parses real W3C DTCG reference examples', () => {
       const examples = [
-        { input: '{tmb-primitive-color.blue/80}', collection: 'tmb-primitive-color', variable: 'blue/80' },
-        { input: '{semantic-color.color/primary}', collection: 'semantic-color', variable: 'color/primary' },
-        { input: '{base.size/md}', collection: 'base', variable: 'size/md' },
+        { input: '{tmb-primitive-color.blue.80}', collection: 'tmb-primitive-color', variable: 'blue/80' },
+        { input: '{semantic-color.color.primary}', collection: 'semantic-color', variable: 'color/primary' },
+        { input: '{base.size.md}', collection: 'base', variable: 'size/md' },
       ];
 
       examples.forEach(({ input, collection, variable }) => {
