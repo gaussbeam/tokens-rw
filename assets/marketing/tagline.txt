@@ -1,0 +1,1 @@
+Bidirectional conversion: W3C design tokens ↔ Figma Variables
