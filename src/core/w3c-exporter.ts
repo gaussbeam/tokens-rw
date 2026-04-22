@@ -2,6 +2,7 @@
 
 import { ParsedToken, TokenFile } from '../parsers/types';
 import { convertFigmaRGBToHex, convertFigmaRGBToW3C } from '../figma/color-converter';
+import { parseReference } from '../parsers/reference-parser';
 
 export interface ExportOptions {
   colorFormat: 'hex' | 'srgb';  // Color output format
@@ -168,8 +169,14 @@ function tokenToW3C(token: ParsedToken, options: ExportOptions): any {
 
   // Convert value based on type and reference status
   if (token.isReference) {
-    // Reference - already in {collection.token} format
-    w3cToken.$value = token.value;
+    // Reference - convert to {collection.path.with.dots} format
+    const ref = parseReference(token.value as string);
+    if (ref) {
+      const dotPath = ref.variablePath.replace(/\//g, '.');
+      w3cToken.$value = `{${ref.collectionName}.${dotPath}}`;
+    } else {
+      w3cToken.$value = token.value;
+    }
   } else if (token.type === 'color') {
     // Color - convert based on format option
     if (options.colorFormat === 'hex') {

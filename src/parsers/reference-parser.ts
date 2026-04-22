@@ -24,7 +24,7 @@ export function parseReference(refString: string): ReferenceInfo | null {
     return null;
   }
 
-  // "{tmb-primitive-color.blue/80}" → "tmb-primitive-color.blue/80"
+  // "{tmb-primitive-color.blue.80}" → "tmb-primitive-color.blue.80"
   const inner = refString.slice(1, -1);
 
   // Split by first dot to separate collection and variable
@@ -35,7 +35,7 @@ export function parseReference(refString: string): ReferenceInfo | null {
   }
 
   return {
-    collectionName: inner.substring(0, dotIndex),     // "tmb-primitive-color"
-    variablePath: inner.substring(dotIndex + 1)       // "blue/80"
+    collectionName: inner.substring(0, dotIndex),              // "tmb-primitive-color"
+    variablePath: inner.substring(dotIndex + 1).replace(/\./g, '/')  // "blue.80" → "blue/80"
   };
 }
