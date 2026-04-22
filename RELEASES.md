@@ -1,5 +1,30 @@
 # Release Notes
 
+## v0.3.2 - Alias Reference Format Normalization (2026-04-22)
+
+### 💥 Breaking Change
+
+Alias reference format changed from `{collection.path/to/token}` to `{collection.path.to.token}`.
+
+All dots after the first dot are treated as path separators (converted to `/` internally). Existing token files using slash-separated paths must be updated.
+
+**Migration**: Replace `/` with `.` in the variable path portion of alias references.
+
+```json
+// Before
+"$value": "{semantic-color.color/primary}"
+
+// After
+"$value": "{semantic-color.color.primary}"
+```
+
+### ✨ Changes
+
+- Unified alias reference notation to use dots only (`{collection.path.to.token}`)
+- Added warning in documentation: token/collection names containing `.` or `/` are treated as path separators
+
+---
+
 ## v0.3.1 - Cleanup and Configuration (2026-03-02)
 
 ### 🐛 Bug Fixes

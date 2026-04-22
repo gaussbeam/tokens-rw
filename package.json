@@ -1,7 +1,26 @@
 {
   "name": "tokens-rw",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Figma plugin to read/write W3C DTCG design tokens",
+  "author": "gaussbeam",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gaussbeam/tokens-rw.git"
+  },
+  "keywords": [
+    "figma",
+    "figma-plugin",
+    "design-tokens",
+    "w3c-dtcg",
+    "design-system",
+    "dtcg",
+    "variables"
+  ],
+  "homepage": "https://github.com/gaussbeam/tokens-rw#readme",
+  "bugs": {
+    "url": "https://github.com/gaussbeam/tokens-rw/issues"
+  },
   "scripts": {
     "build": "esbuild src/code.ts --bundle --outfile=dist/code.js --target=es2020 && cp src/ui.html dist/ui.html",
     "watch": "npm run build -- --watch",

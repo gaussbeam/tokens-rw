@@ -1,9 +1,7 @@
 # Tokens R/W - Figma Plugin
 
-Convert design tokens between W3C DTCG format and Figma Variables.
+Bidirectional conversion: W3C design tokens ↔ Figma Variables
 
-**Latest Version**: v0.3.1
-**Last Updated**: 2026-03-02
 
 ## 🎯 Key Features
 
