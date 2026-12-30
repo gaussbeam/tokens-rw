@@ -207,5 +207,91 @@ describe('importTokens: fileName in error context (Issue #9)', () => {
         expect(e.context?.fileName).toBe('broken.json');
       }
     });
+
+    it('does not overwrite an existing fileName with another file name', async () => {
+      // a.json has a validation error and is followed by a valid b.json;
+      // errors from a.json must keep 'a.json' rather than being re-tagged.
+      const result = await importTokens({
+        files: [
+          {
+            name: 'a.json',
+            content: { colla: { badA: { $type: 'not-a-real-type', $value: 1 } } },
+          },
+          {
+            name: 'b.json',
+            content: { collb: { ok: colorToken() } },
+          },
+        ],
+      });
+
+      const errsA = errorsForToken(result.errors, 'badA');
+      expect(errsA.length).toBeGreaterThan(0);
+      for (const e of errsA) expect(e.context?.fileName).toBe('a.json');
+    });
+
+    it('returns a result when a broken JSON file is imported with a valid file (Issue #11)', async () => {
+      const result = await importTokens({
+        files: [
+          { name: 'broken.json', content: '{ this is not json' },
+          { name: 'good.json', content: { good: { 'blue/100': colorToken() } } },
+        ],
+      });
+
+      const brokenErrors = result.errors.filter((e) => e.context?.fileName === 'broken.json');
+      expect(brokenErrors.length).toBeGreaterThan(0);
+
+      const goodCollection = result.collections.find((c) => c.fileName === 'good.json');
+      expect(goodCollection).toBeDefined();
+      expect(goodCollection!.tokens.map((t) => t.name)).toContain('blue/100');
+
+      const goodNonWarnings = result.errors.filter(
+        (e) => e.context?.fileName === 'good.json' && e.severity !== 'warning'
+      );
+      expect(goodNonWarnings).toEqual([]);
+    });
+  });
+
+  describe('re-import', () => {
+    it('reports VARIABLE_OVERWRITTEN with fileName when the same file is imported twice', async () => {
+      const file = { name: 'colors.json', content: { colors: { 'blue/100': colorToken() } } };
+
+      const first = await importTokens({ files: [file] });
+      expect(first.errors.filter((e) => e.type === 'VARIABLE_OVERWRITTEN')).toEqual([]);
+
+      const second = await importTokens({ files: [file] });
+      const overwritten = second.errors.filter((e) => e.type === 'VARIABLE_OVERWRITTEN');
+      expect(overwritten.length).toBeGreaterThan(0);
+      for (const e of overwritten) {
+        expect(e.severity).toBe('warning');
+        expect(e.context?.fileName).toBe('colors.json');
+      }
+    });
+  });
+
+  describe('same collection name in multiple files', () => {
+    it('keeps each file name on collections and on errors', async () => {
+      const result = await importTokens({
+        files: [
+          {
+            name: 'a.json',
+            content: { colors: { okA: colorToken(), badA: { $type: 'not-a-real-type', $value: 1 } } },
+          },
+          {
+            name: 'b.json',
+            content: { colors: { okB: colorToken(), badB: { $type: 'color', $value: 'not-a-color' } } },
+          },
+        ],
+      });
+
+      const colorsCollections = result.collections.filter((c) => c.collectionName === 'colors');
+      expect(colorsCollections.map((c) => c.fileName).sort()).toEqual(['a.json', 'b.json']);
+
+      const errsA = errorsForToken(result.errors, 'badA');
+      const errsB = errorsForToken(result.errors, 'badB');
+      expect(errsA.length).toBeGreaterThan(0);
+      expect(errsB.length).toBeGreaterThan(0);
+      for (const e of errsA) expect(e.context?.fileName).toBe('a.json');
+      for (const e of errsB) expect(e.context?.fileName).toBe('b.json');
+    });
   });
 });

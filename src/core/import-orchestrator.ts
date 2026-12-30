@@ -99,7 +99,6 @@ export async function importTokens(options: ImportOptions): Promise<ImportResult
   const registry = new VariableIdRegistry();
   const resultCollections = await processVariables(
     tokenFiles,
-    options.files,
     registry,
     errors,
     options.scopeConfig,
@@ -297,7 +296,6 @@ function validateToken(token: any, fileName: string): { errors: DetailedError[] 
  */
 async function processVariables(
   tokenFiles: TokenFile[],
-  originalFiles: Array<{ name: string; content: any }>,
   registry: VariableIdRegistry,
   errors: ImportError[],
   scopeConfig?: ScopeConfig,
@@ -306,23 +304,6 @@ async function processVariables(
   console.log('\n=== Pass 1: Creating Variables and collecting IDs ===');
 
   const resultCollections: ImportResultCollection[] = [];
-  const fileNameMap = new Map<string, string>();
-
-  // Map tokenFiles to their source files
-  // Multiple collections from the same file should map to the same fileName
-  for (const tokenFile of tokenFiles) {
-    // Find the source file that contains this collection
-    for (const originalFile of originalFiles) {
-      const parsedContent = typeof originalFile.content === 'string'
-        ? JSON.parse(originalFile.content)
-        : originalFile.content;
-
-      if (parsedContent[tokenFile.collectionName]) {
-        fileNameMap.set(tokenFile.collectionName, originalFile.name);
-        break;
-      }
-    }
-  }
 
   let processedCount = 0;
   const totalTokens = tokenFiles.reduce((sum, f) => sum + f.tokens.length, 0);
@@ -440,14 +421,9 @@ async function processVariables(
     console.log(`  ✓ Scopes: ${scopeStats.withScopes} with scopes, ${scopeStats.noScopes} restricted`);
 
     // Collect collection result
-    const fileName = fileNameMap.get(tokenFile.collectionName);
-    if (!fileName) {
-      console.warn(`Warning: Could not find source file for collection ${tokenFile.collectionName}`);
-    }
-
     resultCollections.push({
       collectionName: tokenFile.collectionName,
-      fileName: fileName || 'unknown',
+      fileName: tokenFile.fileName,
       tokens: resultTokens,
       stats: {
         created: updateStats.created,
