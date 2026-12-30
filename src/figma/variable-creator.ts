@@ -93,7 +93,7 @@ export async function createOrUpdateVariable(
         oldValue = {
           colorSpace: 'srgb',
           components: [oldFigmaValue.r, oldFigmaValue.g, oldFigmaValue.b],
-          alpha: oldFigmaValue.a !== undefined ? oldFigmaValue.a : 1
+          alpha: 'a' in oldFigmaValue && oldFigmaValue.a !== undefined ? oldFigmaValue.a : 1
         };
       }
     }

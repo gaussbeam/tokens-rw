@@ -48,8 +48,8 @@ Import W3C DTCG format design tokens into Figma as Variables.
 ### Required Tools
 
 - **Figma Desktop App** (Mac or Windows)
-- **Node.js** 18.x or higher
-- **TypeScript** 4.x or higher
+- **Node.js** 24 or higher
+- **TypeScript** 7.x or higher
 - **Editor**: VS Code recommended
 
 ### Official Documentation
@@ -111,8 +111,8 @@ figma-w3c-token-importer/
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "moduleResolution": "node",
-    "typeRoots": ["./node_modules/@types", "./node_modules/@figma"]
+    "moduleResolution": "bundler",
+    "types": ["@figma/plugin-typings"]
   },
   "include": ["src/**/*"]
 }

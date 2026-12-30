@@ -86,13 +86,13 @@ export class MockVariableCollection {
 
 // Mock Figma API
 export class MockFigmaAPI {
-  private variables: Map<string, MockVariable>;
+  private variableMap: Map<string, MockVariable>;
   private collections: Map<string, MockVariableCollection>;
   private variableIdCounter: number;
   private collectionIdCounter: number;
 
   constructor() {
-    this.variables = new Map();
+    this.variableMap = new Map();
     this.collections = new Map();
     this.variableIdCounter = 1;
     this.collectionIdCounter = 1;
@@ -100,7 +100,7 @@ export class MockFigmaAPI {
 
   // Reset for each test
   reset(): void {
-    this.variables.clear();
+    this.variableMap.clear();
     this.collections.clear();
     this.variableIdCounter = 1;
     this.collectionIdCounter = 1;
@@ -134,13 +134,13 @@ export class MockFigmaAPI {
     ): MockVariable => {
       const id = `variable-${this.variableIdCounter++}`;
       const variable = new MockVariable(id, name, type, collection.id);
-      this.variables.set(id, variable);
+      this.variableMap.set(id, variable);
       collection.variableIds.push(id);
       return variable;
     },
 
     getVariableByIdAsync: async (id: string): Promise<MockVariable | null> => {
-      return this.variables.get(id) || null;
+      return this.variableMap.get(id) || null;
     },
   };
 

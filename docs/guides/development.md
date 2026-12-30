@@ -8,6 +8,7 @@ npm run watch         # Development mode (file watching)
 npm test              # Run tests
 npm run test:watch    # Test watch mode
 npm run test:coverage # Test with coverage report
+npm run typecheck     # Type check (esbuild does not check types)
 ```
 
 ## Testing

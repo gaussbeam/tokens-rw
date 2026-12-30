@@ -1,5 +1,7 @@
 // Bidirectional type conversion between W3C DTCG and Figma types
 
+import { ParsedToken } from '../parsers/types';
+
 /**
  * Token type to Figma type mapping
  */
@@ -22,13 +24,22 @@ export function tokenTypeToFigma(tokenType: string): VariableResolvedDataType {
 }
 
 /**
+ * Figma type to token type mapping (unlisted types fall back to 'string')
+ * Keep in sync with TOKEN_TYPE_MAP
+ */
+const FIGMA_TYPE_MAP: Partial<Record<VariableResolvedDataType, ParsedToken['type']>> = {
+  'COLOR': 'color',
+  'FLOAT': 'float',
+  'STRING': 'string',
+  'BOOLEAN': 'boolean',
+};
+
+/**
  * Convert Figma Variable type to W3C token type
  * @param figmaType Figma Variable type
  * @returns W3C token type
  */
-export function figmaTypeToToken(figmaType: VariableResolvedDataType): string {
-  const entry = Object.entries(TOKEN_TYPE_MAP).find(function([_, v]) {
-    return v === figmaType;
-  });
-  return entry ? entry[0] : 'string';
+export function figmaTypeToToken(figmaType: VariableResolvedDataType): ParsedToken['type'] {
+  const mapped = FIGMA_TYPE_MAP[figmaType];
+  return mapped ? mapped : 'string';
 }

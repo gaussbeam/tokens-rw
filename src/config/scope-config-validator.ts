@@ -87,37 +87,6 @@ export function validateScopeNames(
 }
 
 /**
- * Validate fallback value
- * @param fallback Fallback value to validate
- * @returns Validation result
- */
-export function validateFallback(fallback: unknown): ValidationResult {
-  const errors: ValidationError[] = [];
-
-  if (typeof fallback !== 'string') {
-    errors.push({
-      type: 'fatal',
-      message: `Fallback must be a string, got ${typeof fallback}`,
-      field: 'fallback'
-    });
-    return { isValid: false, errors };
-  }
-
-  if (!VALID_FALLBACK_VALUES.includes(fallback as FallbackMode)) {
-    errors.push({
-      type: 'fatal',
-      message: `Invalid fallback value "${fallback}". Must be "ALL_SCOPES" or "NONE"`,
-      field: 'fallback'
-    });
-  }
-
-  return {
-    isValid: errors.length === 0,
-    errors
-  };
-}
-
-/**
  * Validate complete config file structure
  * @param config Parsed config object
  * @returns Validation result
