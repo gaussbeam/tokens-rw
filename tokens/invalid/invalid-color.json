@@ -1,6 +1,11 @@
 {
   "test-collection": {
     "color": {
+      "invalid-hex-3digit": {
+        "$type": "color",
+        "$value": "#F00",
+        "$description": "Invalid HEX (3 digits, shorthand not supported)"
+      },
       "invalid-hex-5digit": {
         "$type": "color",
         "$value": "#12345",
