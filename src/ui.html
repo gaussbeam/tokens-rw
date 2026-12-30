@@ -101,7 +101,7 @@
       padding: 10px 12px;
       background: #f5f5f5;
       border-left: 4px solid #999;
-      cursor: pointer;
+      cursor: default;
       user-select: none;
     }
 
@@ -155,7 +155,6 @@
     /* Import/Export tab error list (always visible when section is visible) */
     #import-errors .error-list,
     #export-errors .error-list {
-      display: block;
       padding: 12px;
       max-height: 200px;
       overflow-y: auto;
@@ -748,7 +747,7 @@
 
     <!-- Import error display (errors returned by the plugin after import) -->
     <div id="import-errors" class="error-section">
-      <div class="error-header" style="cursor: default;">
+      <div class="error-header">
         <span class="error-count">
           <span id="import-error-icon">⚠️</span>
           <span id="import-error-text">0 errors</span>
@@ -850,7 +849,7 @@
 
     <!-- Error display -->
     <div id="export-errors" class="error-section">
-      <div class="error-header" style="cursor: default;">
+      <div class="error-header">
         <span class="error-count">
           <span id="export-error-icon">⚠️</span>
           <span id="export-error-text">0 errors</span>
