@@ -369,5 +369,61 @@ describe('w3c-parser', () => {
 
       expect(result.tokens.map(t => t.name).sort()).toEqual(['constructor/x', 'normal/y']);
     });
+
+    it('does not treat an ordinary group as a token when Object.prototype has $value', () => {
+      const proto = Object.prototype as any;
+      proto.$value = '#123456';
+      try {
+        const file = JSON.parse(
+          '{"coll":{"color":{"primary":{"$type":"color","$value":"#ff0000"}}}}'
+        ) as W3CTokenFile;
+
+        const result = parseW3CTokens(file, 'test.json');
+
+        expect(result.tokens).toHaveLength(1);
+        expect(result.tokens[0].name).toBe('color/primary');
+        expect(result.tokens[0].type).toBe('color');
+        expect(result.tokens[0].value).toBe('#ff0000');
+      } finally {
+        delete proto.$value;
+      }
+    });
+  });
+
+  describe('null values', () => {
+    it('skips a null collection and imports tokens from the other collections', () => {
+      // Multi-collection files are parsed one collection at a time
+      const file = JSON.parse(
+        '{"A":{"x":{"$type":"color","$value":"#ff0000"}},"B":null,"C":{"y":{"$type":"color","$value":"#00ff00"}}}'
+      ) as W3CTokenFile;
+
+      const results: Record<string, ReturnType<typeof parseW3CTokens>> = {};
+      for (const key of Object.keys(file)) {
+        expect(() => {
+          results[key] = parseW3CTokens({ [key]: file[key] } as W3CTokenFile, 'test.json');
+        }, `collection ${key} threw`).not.toThrow();
+      }
+
+      expect(results.A.tokens.map(t => t.name)).toEqual(['x']);
+      expect(results.A.tokens[0].collectionName).toBe('A');
+      expect(results.B.tokens).toHaveLength(0);
+      expect(results.C.tokens.map(t => t.name)).toEqual(['y']);
+      expect(results.C.tokens[0].collectionName).toBe('C');
+    });
+
+    it('skips a null group inside a collection and imports sibling tokens', () => {
+      const file = JSON.parse(
+        '{"coll":{"g":null,"t":{"$type":"color","$value":"#ff0000"}}}'
+      ) as W3CTokenFile;
+
+      let result: ReturnType<typeof parseW3CTokens> | undefined;
+      expect(() => {
+        result = parseW3CTokens(file, 'test.json');
+      }).not.toThrow();
+
+      expect(result!.tokens.map(t => t.name)).toEqual(['t']);
+      expect(result!.tokens[0].type).toBe('color');
+      expect(result!.tokens[0].collectionName).toBe('coll');
+    });
   });
 });

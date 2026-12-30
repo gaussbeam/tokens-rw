@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { exportToW3C, ExportOptions } from './w3c-exporter';
 import { ParsedToken, TokenFile } from '../parsers/types';
 
@@ -104,7 +104,26 @@ describe('w3c-exporter', () => {
       return current;
     }
 
+    // Members of Object.prototype that must stay unchanged
+    const CORE_PROTO_MEMBERS = [
+      'constructor',
+      'hasOwnProperty',
+      'isPrototypeOf',
+      'propertyIsEnumerable',
+      'toString',
+      'toLocaleString',
+      'valueOf',
+    ] as const;
+
     let protoKeysBefore: string[] = [];
+    let coreMembersBefore: Map<string, unknown> = new Map();
+
+    beforeEach(() => {
+      protoKeysBefore = Object.getOwnPropertyNames(Object.prototype);
+      coreMembersBefore = new Map(
+        CORE_PROTO_MEMBERS.map(key => [key, (Object.prototype as any)[key]] as [string, unknown])
+      );
+    });
 
     afterEach(() => {
       // Remove anything added to Object.prototype so other tests are not affected
@@ -113,10 +132,13 @@ describe('w3c-exporter', () => {
           delete (Object.prototype as any)[key];
         }
       }
+      // Fail the test if an existing member of Object.prototype was overwritten
+      for (const [key, original] of coreMembersBefore) {
+        expect((Object.prototype as any)[key], `Object.prototype.${key} was modified`).toBe(original);
+      }
     });
 
     function exportAndSnapshot(options: ExportOptions): Record<string, any> {
-      protoKeysBefore = Object.getOwnPropertyNames(Object.prototype);
       return exportTokens(reservedTokens(), options);
     }
 
