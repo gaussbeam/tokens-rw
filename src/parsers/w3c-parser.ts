@@ -56,7 +56,7 @@ function traverseTokenGroup(
   collectionName: string,
   inheritedType?: string
 ) {
-  for (const key in group) {
+  for (const key of Object.keys(group)) {
     // Skip metadata fields
     if (key.startsWith('$')) {
       if (key === '$type' && typeof group[key] === 'string') {

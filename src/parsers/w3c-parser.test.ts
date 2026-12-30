@@ -313,4 +313,61 @@ describe('w3c-parser', () => {
       expect(result.tokens[2].type).toBe('boolean');
     });
   });
+
+  describe('reserved object keys', () => {
+    it('ignores enumerable properties inherited from Object.prototype', () => {
+      const proto = Object.prototype as any;
+      proto.inheritedToken = { $type: 'color', $value: '#ff0000' };
+      try {
+        const file: W3CTokenFile = {
+          'test-collection': {
+            color: {
+              primary: { $type: 'color', $value: '#000000' }
+            }
+          }
+        };
+
+        const result = parseW3CTokens(file, 'test.json');
+
+        expect(result.collectionName).toBe('test-collection');
+        expect(result.tokens.map(t => t.name)).toEqual(['color/primary']);
+      } finally {
+        delete proto.inheritedToken;
+      }
+    });
+
+    it('imports a group with an own "constructor" key by its name', () => {
+      const file = JSON.parse(
+        '{"coll":{"constructor":{"x":{"$type":"color","$value":"#ff0000"}}}}'
+      ) as W3CTokenFile;
+
+      const result = parseW3CTokens(file, 'test.json');
+
+      expect(result.tokens).toHaveLength(1);
+      expect(result.tokens[0].name).toBe('constructor/x');
+      expect(result.tokens[0].type).toBe('color');
+    });
+
+    it('imports a group with an own "__proto__" key by its name', () => {
+      const file = JSON.parse(
+        '{"coll":{"__proto__":{"x":{"$type":"color","$value":"#ff0000"}}}}'
+      ) as W3CTokenFile;
+
+      const result = parseW3CTokens(file, 'test.json');
+
+      expect(result.tokens).toHaveLength(1);
+      expect(result.tokens[0].name).toBe('__proto__/x');
+      expect(result.tokens[0].type).toBe('color');
+    });
+
+    it('imports reserved-key groups alongside ordinary groups', () => {
+      const file = JSON.parse(
+        '{"coll":{"constructor":{"x":{"$type":"color","$value":"#ff0000"}},"normal":{"y":{"$type":"color","$value":"#00ff00"}}}}'
+      ) as W3CTokenFile;
+
+      const result = parseW3CTokens(file, 'test.json');
+
+      expect(result.tokens.map(t => t.name).sort()).toEqual(['constructor/x', 'normal/y']);
+    });
+  });
 });

@@ -14,7 +14,7 @@ figma.ui.onmessage = async (msg) => {
     try {
       // Get all existing collections and variables
       const collections = await figma.variables.getLocalVariableCollectionsAsync();
-      const existingVariables: { [collectionName: string]: string[] } = {};
+      const existingVariables: { [collectionName: string]: string[] } = Object.create(null);
 
       for (const collection of collections) {
         existingVariables[collection.name] = [];
