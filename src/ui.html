@@ -1013,112 +1013,135 @@
     }
 
     // Validate token structure and values
-    function validateTokens(obj, fileName, errors, path = []) {
+    // Mirrors traverseTokenGroup in src/parsers/w3c-parser.ts and validateToken in src/core/import-orchestrator.ts
+    function validateTokens(obj, fileName, errors, path = [], inheritedType) {
       for (const key in obj) {
-        if (key.startsWith('$')) continue; // Skip metadata
+        // Skip metadata, but pick up a group-level $type for the following keys
+        // (not at the file root, where each key is a collection)
+        if (key.startsWith('$')) {
+          if (key === '$type' && path.length > 0 && typeof obj[key] === 'string') {
+            inheritedType = obj[key];
+          }
+          continue;
+        }
 
         const value = obj[key];
         const currentPath = [...path, key].join('.');
 
         if (typeof value === 'object' && value !== null) {
-          // Check if this is a token (has $value or $type)
-          if ('$type' in value || '$value' in value) {
-            // This looks like a token
-            if (!('$value' in value)) {
+          // A token is an object with $value ($type can be inherited from parent groups)
+          if ('$value' in value) {
+            const tokenType = value.$type || inheritedType;
+            const tokenValue = value.$value;
+
+            // Tokens without a type are skipped by the importer, so this does not block import
+            if (!tokenType) {
               errors.push({
-                severity: 'error',
-                type: 'MISSING_VALUE',
-                message: 'Token must have a $value property',
-                context: { fileName, tokenPath: currentPath }
-              });
-            }
-            if (!('$type' in value)) {
-              errors.push({
-                severity: 'error',
+                severity: 'warning',
                 type: 'MISSING_TYPE',
-                message: 'Token must have a $type property',
+                message: 'Token has no $type and will be skipped. Add $type to the token or a parent group',
+                context: { fileName, tokenPath: currentPath }
+              });
+              continue;
+            }
+
+            // Check if type is supported (keep in sync with SUPPORTED_TOKEN_TYPES in src/parsers/validator.ts)
+            const supportedTypes = ['color', 'float', 'number', 'string', 'boolean'];
+            if (!supportedTypes.includes(tokenType)) {
+              errors.push({
+                severity: 'error',
+                type: 'UNSUPPORTED_TYPE',
+                message: `Token type "${tokenType}" is not supported. Supported types: ${supportedTypes.join(', ')}`,
                 context: { fileName, tokenPath: currentPath }
               });
             }
 
-            // Validate token type and value if both exist
-            if ('$type' in value && '$value' in value) {
-              const tokenType = value.$type;
-              const tokenValue = value.$value;
-
-              // Check if type is supported
-              const supportedTypes = ['color', 'number'];
-              if (!supportedTypes.includes(tokenType)) {
+            if (typeof tokenValue === 'string' && tokenValue.startsWith('{') && tokenValue.endsWith('}')) {
+              // Validate reference format for all types: {collection.token}
+              // (same rules as validateReferenceFormat in src/parsers/validator.ts)
+              const refContent = tokenValue.slice(1, -1);
+              const dotIndex = refContent.indexOf('.');
+              if (dotIndex <= 0 || dotIndex === refContent.length - 1) {
                 errors.push({
                   severity: 'error',
-                  type: 'UNSUPPORTED_TYPE',
-                  message: `Token type "${tokenType}" is not supported (only color and number are supported)`,
-                  context: { fileName, tokenPath: currentPath }
+                  type: 'INVALID_REFERENCE',
+                  message: 'Reference must be in format {collection.token}',
+                  context: { fileName, tokenPath: currentPath, value: tokenValue }
                 });
               }
-
-              // Validate color values
-              if (tokenType === 'color' && tokenValue) {
-                if (typeof tokenValue === 'string') {
-                  // Check if it's a reference
-                  if (tokenValue.startsWith('{') && tokenValue.endsWith('}')) {
-                    // Validate reference format: {collection.token}
-                    const refContent = tokenValue.slice(1, -1);
-                    if (!refContent.includes('.') || refContent.startsWith('.') || refContent.endsWith('.')) {
-                      errors.push({
-                        severity: 'error',
-                        type: 'INVALID_REFERENCE',
-                        message: 'Reference must be in format {collection.token}',
-                        context: { fileName, tokenPath: currentPath, value: tokenValue }
-                      });
-                    }
-                  } else if (!tokenValue.startsWith('{')) {
-                    // Validate HEX color format
-                    const hexPattern = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
-                    if (!hexPattern.test(tokenValue)) {
-                      errors.push({
-                        severity: 'error',
-                        type: 'INVALID_COLOR',
-                        message: 'Color must be a valid HEX (#RGB or #RRGGBB) or reference',
-                        context: { fileName, tokenPath: currentPath, value: tokenValue }
-                      });
-                    }
-                  }
-                } else if (typeof tokenValue === 'object' && tokenValue !== null) {
-                  // Validate sRGB object format
-                  if (tokenValue.colorSpace !== 'srgb') {
-                    errors.push({
-                      severity: 'error',
-                      type: 'UNSUPPORTED_COLORSPACE',
-                      message: `Color space "${tokenValue.colorSpace}" is not supported (only srgb is supported)`,
-                      context: { fileName, tokenPath: currentPath }
-                    });
-                  }
-                  if (!Array.isArray(tokenValue.components) || tokenValue.components.length !== 3) {
+            } else if (tokenType === 'color') {
+              // Validate color values (same rules as validateColorValue in src/parsers/validator.ts)
+              if (typeof tokenValue === 'string') {
+                // Validate HEX color format
+                const hexPattern = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;
+                if (!hexPattern.test(tokenValue)) {
+                  const isShortHex = /^#[0-9A-Fa-f]{3}$/.test(tokenValue);
+                  errors.push({
+                    severity: 'error',
+                    type: 'INVALID_COLOR',
+                    message: isShortHex
+                      ? 'Color must be a valid HEX (#RRGGBB or #RRGGBBAA) or reference. 3-digit shorthand (#RGB) is not supported; expand it to 6 digits'
+                      : 'Color must be a valid HEX (#RRGGBB or #RRGGBBAA) or reference',
+                    context: { fileName, tokenPath: currentPath, value: tokenValue }
+                  });
+                }
+              } else if (typeof tokenValue === 'object' && tokenValue !== null) {
+                // Validate sRGB object format
+                if (tokenValue.colorSpace !== 'srgb') {
+                  errors.push({
+                    severity: 'error',
+                    type: 'UNSUPPORTED_COLORSPACE',
+                    message: tokenValue.colorSpace === undefined
+                      ? 'Color object must have "colorSpace": "srgb"'
+                      : `Color space "${tokenValue.colorSpace}" is not supported (only srgb is supported)`,
+                    context: { fileName, tokenPath: currentPath }
+                  });
+                }
+                if (!Array.isArray(tokenValue.components) || tokenValue.components.length !== 3) {
+                  errors.push({
+                    severity: 'error',
+                    type: 'INVALID_COLOR',
+                    message: 'sRGB color must have exactly 3 components',
+                    context: { fileName, tokenPath: currentPath }
+                  });
+                } else {
+                  // Check components are numbers in range [0, 1]
+                  const invalidComponents = tokenValue.components.filter(c => typeof c !== 'number' || c < 0 || c > 1);
+                  if (invalidComponents.length > 0) {
                     errors.push({
                       severity: 'error',
                       type: 'INVALID_COLOR',
-                      message: 'sRGB color must have exactly 3 components',
+                      message: 'sRGB components must be numbers in range [0, 1]',
                       context: { fileName, tokenPath: currentPath }
                     });
-                  } else {
-                    // Check component range [0, 1]
-                    const invalidComponents = tokenValue.components.filter(c => c < 0 || c > 1);
-                    if (invalidComponents.length > 0) {
-                      errors.push({
-                        severity: 'error',
-                        type: 'INVALID_COLOR',
-                        message: 'sRGB components must be in range [0, 1]',
-                        context: { fileName, tokenPath: currentPath }
-                      });
-                    }
                   }
                 }
+                // Check alpha is a number in range [0, 1] (optional)
+                if (tokenValue.alpha !== undefined && tokenValue.alpha !== null) {
+                  if (typeof tokenValue.alpha !== 'number' || tokenValue.alpha < 0 || tokenValue.alpha > 1) {
+                    errors.push({
+                      severity: 'error',
+                      type: 'INVALID_COLOR',
+                      message: 'sRGB alpha must be a number in range [0, 1]',
+                      context: { fileName, tokenPath: currentPath }
+                    });
+                  }
+                }
+              } else {
+                // Neither a HEX string nor an sRGB object (e.g. number, boolean, null)
+                errors.push({
+                  severity: 'error',
+                  type: 'INVALID_COLOR',
+                  message: 'Color value must be a HEX string (#RRGGBB) or sRGB object',
+                  context: { fileName, tokenPath: currentPath, value: tokenValue }
+                });
               }
             }
           } else {
-            // This is a group, recurse
-            validateTokens(value, fileName, errors, [...path, key]);
+            // This is a group, recurse (a group-level $type is passed down to its tokens).
+            // A collection's own $type is picked up inside the loop, as in parseW3CTokens.
+            const groupType = path.length > 0 ? (value.$type || inheritedType) : undefined;
+            validateTokens(value, fileName, errors, [...path, key], groupType);
           }
         }
       }
@@ -1636,8 +1659,8 @@
         const fullName = prefix ? `${prefix}/${key}` : key;
 
         if (typeof value === 'object' && value !== null) {
-          if ('$value' in value || '$type' in value) {
-            // This is a token
+          if ('$value' in value) {
+            // This is a token (groups may also have $type)
             names.push(fullName);
           } else {
             // This is a group, recurse

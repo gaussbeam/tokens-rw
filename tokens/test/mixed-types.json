@@ -1,0 +1,55 @@
+{
+  "test-mixed-types": {
+    "$description": "Collection: test-mixed-types (all supported types)",
+    "color": {
+      "hex-6digit": {
+        "$type": "color",
+        "$value": "#3366CC",
+        "$description": "HEX (6 digits)"
+      },
+      "hex-8digit": {
+        "$type": "color",
+        "$value": "#3366CC80",
+        "$description": "HEX with alpha (8 digits)"
+      }
+    },
+    "brand": {
+      "$type": "color",
+      "$description": "Group with $type (inherited by its tokens)",
+      "primary": {
+        "$value": "#FF0000",
+        "$description": "Type inherited from parent group"
+      },
+      "secondary": {
+        "$value": "{test-mixed-types.color.hex-6digit}",
+        "$description": "Reference with type inherited from parent group"
+      }
+    },
+    "size": {
+      "number": {
+        "$type": "number",
+        "$value": 16,
+        "$description": "DTCG number"
+      },
+      "float": {
+        "$type": "float",
+        "$value": 8,
+        "$description": "float (exported by v0.3.x)"
+      }
+    },
+    "font": {
+      "family": {
+        "$type": "string",
+        "$value": "Inter",
+        "$description": "string"
+      }
+    },
+    "flag": {
+      "visible": {
+        "$type": "boolean",
+        "$value": true,
+        "$description": "boolean"
+      }
+    }
+  }
+}
