@@ -99,7 +99,6 @@ export async function importTokens(options: ImportOptions): Promise<ImportResult
   const registry = new VariableIdRegistry();
   const resultCollections = await processVariables(
     tokenFiles,
-    options.files,
     registry,
     errors,
     options.scopeConfig,
@@ -177,13 +176,13 @@ function parseFiles(
           const tokenValidation = validateToken(token, file.name);
 
           if (tokenValidation.errors.length > 0) {
-            // Add validation errors
+            // Add validation errors (attach source file name unless already set)
             for (const err of tokenValidation.errors) {
               errors.push({
                 severity: err.severity,
                 type: err.type,
                 message: err.message,
-                context: err.context,
+                context: withFileName(err.context, file.name),
                 timestamp: err.timestamp
               });
             }
@@ -297,7 +296,6 @@ function validateToken(token: any, fileName: string): { errors: DetailedError[] 
  */
 async function processVariables(
   tokenFiles: TokenFile[],
-  originalFiles: Array<{ name: string; content: any }>,
   registry: VariableIdRegistry,
   errors: ImportError[],
   scopeConfig?: ScopeConfig,
@@ -306,23 +304,6 @@ async function processVariables(
   console.log('\n=== Pass 1: Creating Variables and collecting IDs ===');
 
   const resultCollections: ImportResultCollection[] = [];
-  const fileNameMap = new Map<string, string>();
-
-  // Map tokenFiles to their source files
-  // Multiple collections from the same file should map to the same fileName
-  for (const tokenFile of tokenFiles) {
-    // Find the source file that contains this collection
-    for (const originalFile of originalFiles) {
-      const parsedContent = typeof originalFile.content === 'string'
-        ? JSON.parse(originalFile.content)
-        : originalFile.content;
-
-      if (parsedContent[tokenFile.collectionName]) {
-        fileNameMap.set(tokenFile.collectionName, originalFile.name);
-        break;
-      }
-    }
-  }
 
   let processedCount = 0;
   const totalTokens = tokenFiles.reduce((sum, f) => sum + f.tokens.length, 0);
@@ -337,7 +318,7 @@ async function processVariables(
         severity: 'fatal',
         type: 'COLLECTION_CREATION_FAILED',
         message: `Failed to create collection: ${tokenFile.collectionName}`,
-        context: { collectionName: tokenFile.collectionName },
+        context: { fileName: tokenFile.fileName, collectionName: tokenFile.collectionName },
         timestamp: new Date().toISOString()
       });
       continue;
@@ -367,6 +348,7 @@ async function processVariables(
             'VARIABLE_OVERWRITTEN',
             `Variable "${token.name}" was overwritten`,
             {
+              fileName: tokenFile.fileName,
               tokenPath: token.path,
               tokenName: token.name,
               collectionName: tokenFile.collectionName
@@ -422,6 +404,7 @@ async function processVariables(
           type: 'VARIABLE_CREATION_FAILED',
           message: `Failed to create variable ${token.name}: ${errorMessage}`,
           context: {
+            fileName: tokenFile.fileName,
             tokenPath: token.path,
             tokenName: token.name,
             collectionName: tokenFile.collectionName
@@ -438,14 +421,9 @@ async function processVariables(
     console.log(`  ✓ Scopes: ${scopeStats.withScopes} with scopes, ${scopeStats.noScopes} restricted`);
 
     // Collect collection result
-    const fileName = fileNameMap.get(tokenFile.collectionName);
-    if (!fileName) {
-      console.warn(`Warning: Could not find source file for collection ${tokenFile.collectionName}`);
-    }
-
     resultCollections.push({
       collectionName: tokenFile.collectionName,
-      fileName: fileName || 'unknown',
+      fileName: tokenFile.fileName,
       tokens: resultTokens,
       stats: {
         created: updateStats.created,
@@ -495,6 +473,7 @@ async function resolveAllAliases(
           type: 'VARIABLE_NOT_FOUND',
           message: `Variable not found in registry: ${token.path}`,
           context: {
+            fileName: tokenFile.fileName,
             tokenPath: token.path,
             tokenName: token.name,
             collectionName: tokenFile.collectionName
@@ -512,6 +491,7 @@ async function resolveAllAliases(
           type: 'VARIABLE_NOT_FOUND',
           message: `Variable not found by ID: ${variableId}`,
           context: {
+            fileName: tokenFile.fileName,
             tokenPath: token.path,
             tokenName: token.name,
             collectionName: tokenFile.collectionName
@@ -529,6 +509,7 @@ async function resolveAllAliases(
           type: 'REFERENCE_NOT_FOUND',
           message: aliasResult.error,
           context: {
+            fileName: tokenFile.fileName,
             tokenPath: token.path,
             tokenName: token.name,
             collectionName: tokenFile.collectionName,
@@ -560,6 +541,7 @@ async function resolveAllAliases(
           type: 'ALIAS_SETTING_FAILED',
           message: `Failed to set alias for ${token.name}: ${(error as Error).message}`,
           context: {
+            fileName: tokenFile.fileName,
             tokenPath: token.path,
             tokenName: token.name,
             collectionName: tokenFile.collectionName
@@ -607,6 +589,20 @@ function buildImportResult(
 }
 
 // Helper functions
+
+/**
+ * Attach a source file name to an error context.
+ * Keeps an existing fileName and all other context fields.
+ */
+function withFileName(
+  context: ImportError['context'],
+  fileName: string | undefined
+): ImportError['context'] {
+  if (!fileName || context?.fileName) {
+    return context;
+  }
+  return { ...context, fileName: fileName };
+}
 
 function formatTokenValue(value: any, type: string): string {
   if (type === 'color' && typeof value === 'object' && 'components' in value) {
