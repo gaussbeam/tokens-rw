@@ -43,9 +43,6 @@ figma.ui.onmessage = async (msg) => {
       // Parse scope config if provided
       let scopeConfig;
       if (msg.scopeConfig) {
-        console.log('DEBUG: Received scopeConfig:', msg.scopeConfig);
-        console.log('DEBUG: scopeConfig.content type:', typeof msg.scopeConfig.content);
-        console.log('DEBUG: scopeConfig.content:', msg.scopeConfig.content);
         const parseResult = parseConfigFile(msg.scopeConfig.content, msg.scopeConfig.name);
         if (!parseResult.isValid) {
           const errorMessages = parseResult.errors
@@ -111,7 +108,9 @@ figma.ui.onmessage = async (msg) => {
         return {
           id: col.id,
           name: col.name,
-          variableCount: col.variableIds.length
+          variableCount: col.variableIds.length,
+          // Export uses only the first mode; UI shows a note when there are more
+          modeCount: col.modes.length
         };
       });
 
@@ -155,6 +154,17 @@ figma.ui.onmessage = async (msg) => {
     } catch (error) {
       console.error('Export error:', error);
       figma.notify(`❌ Export error: ${(error as Error).message}`);
+
+      // Notify UI so that it can leave the exporting state
+      const failedResult: ExportResult = {
+        files: [],
+        summary: { totalCollections: 0, totalVariables: 0, totalReferences: 0 },
+        errors: [{ type: 'EXPORT_FAILED', message: (error as Error).message }]
+      };
+      figma.ui.postMessage({
+        type: 'export-complete',
+        result: failedResult
+      });
     }
   }
 

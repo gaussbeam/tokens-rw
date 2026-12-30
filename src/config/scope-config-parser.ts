@@ -24,15 +24,10 @@ export function parseConfigFile(
 ): ConfigParseResult {
   const errors: ValidationError[] = [];
 
-  console.log('DEBUG parseConfigFile: content type:', typeof content);
-  console.log('DEBUG parseConfigFile: content length:', content ? content.length : 0);
-  console.log('DEBUG parseConfigFile: content preview:', content ? content.substring(0, 100) : 'null');
-
   // Parse JSON
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
-    console.log('DEBUG parseConfigFile: parsed:', parsed);
   } catch (error) {
     return {
       isValid: false,

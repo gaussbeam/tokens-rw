@@ -180,6 +180,8 @@
     #import-errors .error-list {
       display: block;
       padding: 12px;
+      max-height: 200px;
+      overflow-y: auto;
     }
 
     .error-item {
@@ -331,6 +333,14 @@
       font-size: 11px;
       color: #666;
       margin-left: 8px;
+    }
+
+    /* Note for collections with multiple modes */
+    .collection-mode-note {
+      display: block;
+      margin: 2px 0 0 24px;
+      font-size: 11px;
+      color: #8a5200;
     }
 
     .export-options {
@@ -617,6 +627,7 @@
 
     /* Modal header */
     .modal-header {
+      position: relative;
       padding: 16px 20px;
       border-bottom: 1px solid #e0e0e0;
     }
@@ -758,6 +769,17 @@
       <span class="spinner"></span> Importing...
     </div>
 
+    <!-- Import error display (errors returned by the plugin after import) -->
+    <div id="import-errors" class="error-section">
+      <div class="error-header" style="cursor: default;">
+        <span class="error-count">
+          <span id="import-error-icon">⚠️</span>
+          <span id="import-error-text">0 errors</span>
+        </span>
+      </div>
+      <div class="error-list"></div>
+    </div>
+
     <!-- Result display -->
     <div id="import-result" class="result-container">
       <div class="result-message">✓ Import completed</div>
@@ -887,7 +909,8 @@
         collections: [],
         selectedCollections: [],
         errors: [],
-        result: null
+        result: null,
+        isExporting: false // True while waiting for export-complete
       },
       // Current merged scope configuration (for display)
       mergedScopeConfig: null
@@ -1120,8 +1143,9 @@
         content.classList.toggle('active', content.id === `${tabName}-tab`);
       });
 
-      // Load collections when switching to export tab
-      if (tabName === 'export' && state.export.collections.length === 0) {
+      // Reload collections every time the export tab is opened
+      // so that variables added in Figma are reflected
+      if (tabName === 'export') {
         loadCollections();
       }
     }
@@ -1135,6 +1159,10 @@
       state.import.errors = [];
       state.import.fileErrors.clear();
       state.import.allFiles.clear();
+
+      // Hide the previous import result and its errors
+      renderErrorSection('import', []);
+      document.getElementById('import-result').classList.remove('visible');
 
       if (e.target.files.length === 0) {
         importBtn.disabled = true;
@@ -1279,7 +1307,8 @@
       }
 
       document.getElementById('export-loading').classList.add('visible');
-      document.getElementById('export-btn').disabled = true;
+      state.export.isExporting = true;
+      updateExportButton();
 
       parent.postMessage({
         pluginMessage: {
@@ -1291,6 +1320,12 @@
         }
       }, '*');
     };
+
+    // Enable the export button only when not exporting and at least one collection is checked
+    function updateExportButton() {
+      const anyChecked = document.querySelector('#collection-list input[name="collection"]:checked') !== null;
+      document.getElementById('export-btn').disabled = state.export.isExporting || !anyChecked;
+    }
 
     // Export config button functionality
     document.getElementById('export-config-btn').onclick = () => {
@@ -1370,22 +1405,16 @@
         const canExpand = hasErrors;
 
         fileItems.push(`
-          <div class="file-error-group" data-filename="${file.name}">
+          <div class="file-error-group" data-filename="${escapeHtml(file.name)}">
             <div class="file-error-header" ${canExpand ? 'onclick="toggleFileErrors(this)"' : ''} style="${canExpand ? 'cursor: pointer;' : 'cursor: default;'}">
               <span class="file-error-icon">${statusIcon}</span>
-              <span class="file-error-name">${file.name}</span>
+              <span class="file-error-name">${escapeHtml(file.name)}</span>
               <span class="file-error-count">${errorSummary.join(', ')}</span>
               ${canExpand ? '<span class="file-error-toggle">▶</span>' : ''}
             </div>
             ${canExpand ? `
               <div class="file-error-list">
-                ${errors.map(err => `
-                  <div class="error-item ${err.severity}">
-                    <div class="error-item-type">${err.type}</div>
-                    <div class="error-item-message">${err.message}</div>
-                    ${err.context ? `<div class="error-item-context">${formatErrorContext(err.context)}</div>` : ''}
-                  </div>
-                `).join('')}
+                ${errors.map(err => createErrorItemHTML(err, { omitFileName: true })).join('')}
               </div>
             ` : ''}
           </div>
@@ -1407,13 +1436,20 @@
     };
 
     function updateExportErrors() {
-      const section = document.getElementById('export-errors');
-      const icon = document.getElementById('export-error-icon');
-      const text = document.getElementById('export-error-text');
+      renderErrorSection('export', state.export.errors);
+    }
+
+    function updateImportErrors() {
+      renderErrorSection('import', state.import.errors);
+    }
+
+    // Render an error section (#<prefix>-errors) with severity badges and error items
+    function renderErrorSection(prefix, errors) {
+      const section = document.getElementById(`${prefix}-errors`);
+      const icon = document.getElementById(`${prefix}-error-icon`);
+      const text = document.getElementById(`${prefix}-error-text`);
       const list = section.querySelector('.error-list');
       const header = section.querySelector('.error-header');
-
-      const errors = state.export.errors;
 
       if (errors.length === 0) {
         section.classList.remove('visible');
@@ -1430,8 +1466,8 @@
 
       const parts = [];
       if (fatalCount > 0) parts.push(`${fatalCount} fatal`);
-      if (errorCount > 0) parts.push(`${errorCount} errors`);
-      if (warningCount > 0) parts.push(`${warningCount} warnings`);
+      if (errorCount > 0) parts.push(`${errorCount} error${errorCount > 1 ? 's' : ''}`);
+      if (warningCount > 0) parts.push(`${warningCount} warning${warningCount > 1 ? 's' : ''}`);
 
       icon.textContent = fatalCount > 0 ? '❌' : errorCount > 0 ? '⚠️' : '⚡';
       text.innerHTML = parts.map((part, i) => {
@@ -1439,17 +1475,35 @@
         return `<span class="error-badge ${severity}">${part}</span>`;
       }).join(' ');
 
-      list.innerHTML = errors.map(err => `
-        <div class="error-item ${err.severity}">
-          <div class="error-item-type">${err.type}</div>
-          <div class="error-item-message">${err.message}</div>
-          ${err.context ? `<div class="error-item-context">${formatErrorContext(err.context)}</div>` : ''}
-        </div>
-      `).join('');
+      list.innerHTML = errors.map(err => createErrorItemHTML(err)).join('');
     }
 
-    function formatErrorContext(context) {
+    // options.omitFileName: hide context.fileName (e.g. when items are already grouped by file)
+    function createErrorItemHTML(err, options = {}) {
+      const contextText = err.context ? formatErrorContext(err.context, options) : '';
+      return `
+        <div class="error-item ${escapeHtml(err.severity)}">
+          <div class="error-item-type">${escapeHtml(err.type)}</div>
+          <div class="error-item-message">${escapeHtml(err.message)}</div>
+          ${contextText ? `<div class="error-item-context">${escapeHtml(contextText)}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // Escape a value for safe insertion into HTML text and attribute values
+    function escapeHtml(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Returns plain text; callers must escape it before inserting into HTML
+    function formatErrorContext(context, options = {}) {
       const parts = [];
+      if (context.fileName && !options.omitFileName) parts.push(`File: ${context.fileName}`);
       if (context.tokenPath) parts.push(`Path: ${context.tokenPath}`);
       if (context.collectionName) parts.push(`Collection: ${context.collectionName}`);
       if (context.value) parts.push(`Value: ${context.value}`);
@@ -1540,9 +1594,9 @@
       let html = '';
       for (const collection in grouped) {
         html += '<div class="collection-group">';
-        html += '<div class="collection-name">' + collection + '</div>';
+        html += '<div class="collection-name">' + escapeHtml(collection) + '</div>';
         for (const variable of grouped[collection]) {
-          html += '<div class="variable-name">- ' + variable + '</div>';
+          html += '<div class="variable-name">- ' + escapeHtml(variable) + '</div>';
         }
         html += '</div>';
       }
@@ -1602,6 +1656,9 @@
       state.import.result = result;
       state.import.errors = result.errors || [];
 
+      // Show errors and warnings reported by the plugin (e.g. skipped tokens)
+      updateImportErrors();
+
       // Update result display
       document.getElementById('import-total').textContent = result.summary.totalVariables;
       document.getElementById('import-created').textContent = result.summary.totalCreated;
@@ -1613,9 +1670,6 @@
       container.innerHTML = result.collections.map(col => createCollectionHTML(col)).join('');
 
       document.getElementById('import-result').classList.add('visible');
-
-      // Reload collections for export tab
-      state.export.collections = [];
     }
 
     function srgbToCss(color) {
@@ -1637,7 +1691,8 @@
 
     function handleExportComplete(result) {
       document.getElementById('export-loading').classList.remove('visible');
-      document.getElementById('export-btn').disabled = false;
+      state.export.isExporting = false;
+      updateExportButton();
 
       state.export.result = result;
       state.export.errors = result.errors || [];
@@ -1666,36 +1721,42 @@
       const container = document.getElementById('collection-list');
       console.log('UI: Container element:', container);
 
+      // Remember checkbox states by collection id so that reloading keeps the user's selection
+      const previousChecked = new Map();
+      container.querySelectorAll('input[name="collection"]').forEach(cb => {
+        previousChecked.set(cb.value, cb.checked);
+      });
+
       if (!collections || collections.length === 0) {
         console.log('UI: No collections found');
         container.innerHTML = '<div style="text-align: center; color: #999; padding: 12px; font-size: 12px;">No collections found</div>';
+        updateExportButton();
         return;
       }
 
       console.log(`UI: Rendering ${collections.length} collections`);
       container.innerHTML = collections.map(col => {
         console.log(`UI: Rendering collection: ${col.name} (${col.id})`);
+        // Newly appeared collections are checked by default
+        const checked = previousChecked.has(col.id) ? previousChecked.get(col.id) : true;
         return `
           <label>
-            <input type="checkbox" name="collection" value="${col.id}" checked>
-            ${col.name}
+            <input type="checkbox" name="collection" value="${escapeHtml(col.id)}" ${checked ? 'checked' : ''}>
+            ${escapeHtml(col.name)}
             <span class="collection-count">(${col.variableCount} variables)</span>
+            ${col.modeCount > 1 ? `<span class="collection-mode-note">Only the first of ${col.modeCount} modes will be exported</span>` : ''}
           </label>
         `;
       }).join('');
 
       console.log('UI: Collections rendered');
 
-      // Enable export button
-      document.getElementById('export-btn').disabled = false;
-      console.log('UI: Export button enabled');
+      // Update export button (stays disabled while exporting or when nothing is checked)
+      updateExportButton();
 
       // Add change listener
       container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-        cb.addEventListener('change', () => {
-          const anyChecked = container.querySelector('input[type="checkbox"]:checked') !== null;
-          document.getElementById('export-btn').disabled = !anyChecked;
-        });
+        cb.addEventListener('change', updateExportButton);
       });
       console.log('UI: Change listeners added');
     }
@@ -1704,8 +1765,8 @@
       return `
         <div class="collection">
           <div class="collection-header">
-            ${collection.collectionName}
-            <span class="collection-file">(${collection.fileName})</span>
+            ${escapeHtml(collection.collectionName)}
+            <span class="collection-file">(${escapeHtml(collection.fileName)})</span>
             <span class="collection-stats">${collection.stats.created} created, ${collection.stats.updated} updated</span>
           </div>
           <div class="token-list">
@@ -1726,7 +1787,9 @@
 
       let valueHTML;
       if (showSwatch) {
-        const color = token.resolvedValue || token.value;
+        // Only pass plain rgb()/rgba() values to the style attribute
+        const rawColor = token.resolvedValue || token.value;
+        const color = /^rgba?\([\d.,\s%]+\)$/.test(rawColor) ? rawColor : '#000';
 
         // Show before/after for updated colors
         if (!token.isNew && token.oldValue) {
@@ -1738,27 +1801,27 @@
               <span class="color-swatch" style="background: ${oldColor}"></span>
               <span>${oldText}</span>
               <span style="margin: 0 4px; color: #999;">→</span>
-              <span class="color-swatch" style="background: ${color}"></span>
-              <span>${token.value}</span>
+              <span class="color-swatch" style="background: ${escapeHtml(color)}"></span>
+              <span>${escapeHtml(token.value)}</span>
             </span>
           `;
         } else {
           valueHTML = `
             <span class="token-value color">
-              <span class="color-swatch" style="background: ${color}"></span>
-              <span>${token.value}</span>
+              <span class="color-swatch" style="background: ${escapeHtml(color)}"></span>
+              <span>${escapeHtml(token.value)}</span>
             </span>
           `;
         }
       } else {
-        valueHTML = `<span class="token-value">${token.value}</span>`;
+        valueHTML = `<span class="token-value">${escapeHtml(token.value)}</span>`;
       }
 
       return `
         <div class="token-item">
           <div class="token-header">
             <span class="token-badge ${badge}">${badgeText}</span>
-            <span class="token-name">${token.name}</span>
+            <span class="token-name">${escapeHtml(token.name)}</span>
           </div>
           ${valueHTML}
         </div>
