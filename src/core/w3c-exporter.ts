@@ -159,7 +159,8 @@ function buildFlatStructure(
  */
 function tokenToW3C(token: ParsedToken, options: ExportOptions): any {
   const w3cToken: any = {
-    $type: token.type
+    // DTCG has no 'float' type; FLOAT is exported as 'number'
+    $type: token.type === 'float' ? 'number' : token.type
   };
 
   // Add description if metadata is enabled
