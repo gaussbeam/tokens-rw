@@ -67,5 +67,5 @@ For security concerns or vulnerability reports:
 ---
 
 **Last Updated**: 2026-03-02
-**Plugin Version**: 0.3.1
+**Plugin Version**: 0.4.0
 **Figma API**: 1.0.0

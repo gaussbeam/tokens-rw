@@ -30,7 +30,7 @@ Bidirectional conversion: W3C design tokens ↔ Figma Variables
 | `string`       | `STRING`            |                                                   |
 | `boolean`      | `BOOLEAN`           |                                                   |
 
-`string` and `boolean` are not DTCG types; Figma type names are used.
+`string` and `boolean` are not DTCG types; they are lowercase names for the Figma types STRING and BOOLEAN.
 
 ---
 

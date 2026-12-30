@@ -10,7 +10,7 @@ Export output changes in two ways. Import still accepts files in the v0.3 format
   - DTCG defines `number` but not `float`. Tools that filter tokens by `$type` dropped FLOAT tokens
 - **sRGB color values are rounded** (#4)
   - `components`: 4 decimals. Every 8-bit value is preserved
-  - `alpha`: 2 decimals, always written (`1` when missing). Values that need more decimals change slightly (e.g. `0.125` → `0.13`)
+  - `alpha`: 2 decimals, always written (`1` when missing). Values that need more decimals are rounded (e.g. `0.125` → `0.13`), and very small values can round to `0`
   - HEX export is unchanged
 
 ```json
@@ -23,7 +23,7 @@ Export output changes in two ways. Import still accepts files in the v0.3 format
 
 **Type names**:
 
-- Export uses the DTCG type name when DTCG defines one (`number`), otherwise the Figma type name (`string`, `boolean`)
+- Export uses the DTCG type name when DTCG defines one (`number`), otherwise the plugin's lowercase name for the Figma type (`string` for STRING, `boolean` for BOOLEAN)
 - Import accepts both. `float` is still accepted for compatibility
 
 ### 🐛 Bug Fixes
