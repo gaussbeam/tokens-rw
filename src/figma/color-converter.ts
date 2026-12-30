@@ -65,13 +65,22 @@ export function convertFigmaRGBToHex(rgba: RGBA): string {
 
 /**
  * Convert Figma RGBA format to W3C sRGB format
+ * Components are rounded to 4 decimals and alpha to 2 decimals (missing alpha becomes 1)
  * @param rgba Figma RGBA format
  * @returns W3C Color Value (sRGB)
  */
 export function convertFigmaRGBToW3C(rgba: RGBA): W3CColorValue {
+  // Round components to 4 decimals (preserves 8-bit values, removes float32 noise)
+  const roundComponent = function(v: number): number {
+    return Math.round(v * 1e4) / 1e4;
+  };
+
+  // Round alpha to 2 decimals (alpha values that need more digits change their 8-bit value)
+  const alpha = typeof rgba.a === 'number' ? Math.round(rgba.a * 1e2) / 1e2 : 1;
+
   return {
     colorSpace: 'srgb',
-    components: [rgba.r, rgba.g, rgba.b],
-    alpha: rgba.a
+    components: [roundComponent(rgba.r), roundComponent(rgba.g), roundComponent(rgba.b)],
+    alpha: alpha
   };
 }

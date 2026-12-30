@@ -61,4 +61,22 @@ describe('w3c-exporter', () => {
       expect(result.visible).toEqual({ $type: 'boolean', $value: true });
     });
   });
+
+  describe('color $value', () => {
+    it('exports rounded srgb value for float32 drift colors', () => {
+      // float32 values of 227/255, 128/255, 1/255 and alpha 0.2
+      const rgba = {
+        r: 0.8901960849761963,
+        g: 0.501960813999176,
+        b: 0.003921568859368563,
+        a: 0.20000000298023224,
+      };
+      const result = exportTokens([token('surface', 'color', rgba)], { ...FLAT_OPTIONS, colorFormat: 'srgb' });
+
+      expect(result.surface).toEqual({
+        $type: 'color',
+        $value: { colorSpace: 'srgb', components: [0.8902, 0.502, 0.0039], alpha: 0.2 },
+      });
+    });
+  });
 });
