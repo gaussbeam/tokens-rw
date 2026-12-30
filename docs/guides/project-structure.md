@@ -5,7 +5,7 @@ tokens_rw/
 ├── manifest.json                  # Figma plugin config
 ├── package.json                   # v0.2.2
 ├── tsconfig.json
-├── vitest.config.ts               # Test config
+├── vitest.config.mts              # Test config
 ├── README.md
 ├── src/
 │   ├── code.ts                    # Message handling (48 lines)

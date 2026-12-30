@@ -2,6 +2,8 @@
 
 ## 1. Setup
 
+Requires Node.js 24 or higher.
+
 ```bash
 npm install
 npm run build
