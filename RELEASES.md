@@ -37,6 +37,7 @@ Export output changes in two ways. Import still accepts files in the v0.3 format
   - Files exported by this plugin (`float` / `string` / `boolean`), 8-digit HEX, and groups with `$type` were rejected before import
 - Export error details are always shown; the "Show details" button did nothing (#12, #8)
 - Token-level import errors include the file name (#13, #9)
+- Importing a file with invalid JSON string content together with other files no longer fails the whole import (#13, #11)
 - Tokens whose name contains `__proto__`, `constructor`, or `prototype` as a segment (e.g. `constructor/prototype/primary`) were dropped from the export output. These segments are now handled as ordinary names in import and export (#14)
 
 ### ✨ Improvements
