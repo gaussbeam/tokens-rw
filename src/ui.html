@@ -152,32 +152,9 @@
       color: #333;
     }
 
-    .error-toggle {
-      font-size: 11px;
-      color: #666;
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 4px 8px;
-    }
-
-    /* Export tab error list (collapsible) */
+    /* Import/Export tab error list (always visible when section is visible) */
+    #import-errors .error-list,
     #export-errors .error-list {
-      display: none;
-      padding: 12px;
-      background: white;
-      border: 1px solid #e0e0e0;
-      border-top: none;
-      max-height: 200px;
-      overflow-y: auto;
-    }
-
-    #export-errors .error-list.expanded {
-      display: block;
-    }
-
-    /* Import tab error list (always visible when section is visible) */
-    #import-errors .error-list {
       display: block;
       padding: 12px;
       max-height: 200px;
@@ -873,12 +850,11 @@
 
     <!-- Error display -->
     <div id="export-errors" class="error-section">
-      <div class="error-header">
+      <div class="error-header" style="cursor: default;">
         <span class="error-count">
           <span id="export-error-icon">⚠️</span>
           <span id="export-error-text">0 errors</span>
         </span>
-        <button class="error-toggle">Show details</button>
       </div>
       <div class="error-list"></div>
     </div>
