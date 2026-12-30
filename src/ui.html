@@ -990,7 +990,9 @@
     // Validate token structure and values
     // Mirrors traverseTokenGroup in src/parsers/w3c-parser.ts and validateToken in src/core/import-orchestrator.ts
     function validateTokens(obj, fileName, errors, path = [], inheritedType) {
-      for (const key in obj) {
+      if (typeof obj !== 'object' || obj === null) return;
+
+      for (const key of Object.keys(obj)) {
         // Skip metadata, but pick up a group-level $type for the following keys
         // (not at the file root, where each key is a collection)
         if (key.startsWith('$')) {
@@ -1005,7 +1007,7 @@
 
         if (typeof value === 'object' && value !== null) {
           // A token is an object with $value ($type can be inherited from parent groups)
-          if ('$value' in value) {
+          if (Object.prototype.hasOwnProperty.call(value, '$value')) {
             const tokenType = value.$type || inheritedType;
             const tokenValue = value.$value;
 
@@ -1541,10 +1543,11 @@
 
       for (const file of state.import.files) {
         const content = file.content;
+        if (typeof content !== 'object' || content === null) continue;
 
         // Extract collection names and token names from the file
-        for (const collectionName in content) {
-          if (!existingVariables[collectionName]) continue;
+        for (const collectionName of Object.keys(content)) {
+          if (!Object.prototype.hasOwnProperty.call(existingVariables, collectionName)) continue;
 
           const tokens = extractTokenNames(content[collectionName]);
           const existingNames = existingVariables[collectionName];
@@ -1580,7 +1583,7 @@
       countText.textContent = `The following ${overwriteWarnings.length} existing variable(s) will be overwritten:`;
 
       // Group by collection
-      const grouped = {};
+      const grouped = Object.create(null);
       for (const w of overwriteWarnings) {
         if (!grouped[w.collection]) {
           grouped[w.collection] = [];
@@ -1590,7 +1593,7 @@
 
       // Build HTML with collection groups
       let html = '';
-      for (const collection in grouped) {
+      for (const collection of Object.keys(grouped)) {
         html += '<div class="collection-group">';
         html += '<div class="collection-name">' + escapeHtml(collection) + '</div>';
         for (const variable of grouped[collection]) {
@@ -1626,15 +1629,17 @@
 
     function extractTokenNames(obj, prefix = '') {
       const names = [];
+      // A non-object collection (e.g. null) has no tokens
+      if (typeof obj !== 'object' || obj === null) return names;
 
-      for (const key in obj) {
+      for (const key of Object.keys(obj)) {
         if (key.startsWith('$')) continue;
 
         const value = obj[key];
         const fullName = prefix ? `${prefix}/${key}` : key;
 
         if (typeof value === 'object' && value !== null) {
-          if ('$value' in value) {
+          if (Object.prototype.hasOwnProperty.call(value, '$value')) {
             // This is a token (groups may also have $type)
             names.push(fullName);
           } else {

@@ -90,7 +90,7 @@ export function validateTokenStructure(
     return { isValid: false, errors };
   }
 
-  if (!('$value' in obj)) {
+  if (!Object.prototype.hasOwnProperty.call(obj, '$value')) {
     errors.push({
       severity: 'error',
       type: 'INVALID_TOKEN_STRUCTURE',

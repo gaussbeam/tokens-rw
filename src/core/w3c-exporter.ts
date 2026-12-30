@@ -25,7 +25,8 @@ export function exportToW3C(
   }
 ): Record<string, any>[] {
   return tokenFiles.map(function(file) {
-    const w3cTokens: Record<string, any> = {};
+    // Null-prototype objects keep names such as "__proto__" as plain keys
+    const w3cTokens: Record<string, any> = Object.create(null);
 
     // Group tokens by path if auto-grouping is enabled
     const groups = options.grouping === 'auto'
@@ -94,7 +95,7 @@ function buildNestedStructure(
   groups: Map<string, ParsedToken[]>,
   options: ExportOptions
 ): Record<string, any> {
-  const result: Record<string, any> = {};
+  const result: Record<string, any> = Object.create(null);
 
   // Sort groups by depth (shallow first)
   const sortedGroups = Array.from(groups.entries()).sort(function(a, b) {
@@ -117,8 +118,8 @@ function buildNestedStructure(
         let current = result;
 
         for (const part of parts) {
-          if (!current[part]) {
-            current[part] = {};
+          if (!Object.prototype.hasOwnProperty.call(current, part)) {
+            current[part] = Object.create(null);
           }
           current = current[part];
         }
@@ -141,7 +142,7 @@ function buildFlatStructure(
   tokens: ParsedToken[],
   options: ExportOptions
 ): Record<string, any> {
-  const result: Record<string, any> = {};
+  const result: Record<string, any> = Object.create(null);
 
   for (const token of tokens) {
     const w3cToken = tokenToW3C(token, options);
@@ -158,10 +159,10 @@ function buildFlatStructure(
  * @returns W3C token object
  */
 function tokenToW3C(token: ParsedToken, options: ExportOptions): any {
-  const w3cToken: any = {
-    // DTCG has no 'float' type; FLOAT is exported as 'number'
-    $type: token.type === 'float' ? 'number' : token.type
-  };
+  // Null prototype: a group path may descend into a token object
+  const w3cToken: any = Object.create(null);
+  // DTCG has no 'float' type; FLOAT is exported as 'number'
+  w3cToken.$type = token.type === 'float' ? 'number' : token.type;
 
   // Add description if metadata is enabled
   if (options.includeMetadata && token.description) {

@@ -56,7 +56,12 @@ function traverseTokenGroup(
   collectionName: string,
   inheritedType?: string
 ) {
-  for (const key in group) {
+  // A non-object collection (e.g. null) has no tokens
+  if (typeof group !== 'object' || group === null) {
+    return;
+  }
+
+  for (const key of Object.keys(group)) {
     // Skip metadata fields
     if (key.startsWith('$')) {
       if (key === '$type' && typeof group[key] === 'string') {
@@ -114,7 +119,7 @@ function traverseTokenGroup(
  */
 function isToken(obj: any): obj is W3CToken {
   // Only check for $value - $type can be inherited from parent
-  return obj && typeof obj === 'object' && '$value' in obj;
+  return obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, '$value');
 }
 
 /**

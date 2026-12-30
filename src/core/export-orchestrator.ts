@@ -68,7 +68,7 @@ export async function exportTokens(
       }];
     } else {
       // Multiple collections: merge into single file
-      const merged: { [key: string]: any } = {};
+      const merged: { [key: string]: any } = Object.create(null);
 
       for (let i = 0; i < tokenFiles.length; i++) {
         const collectionName = tokenFiles[i].collectionName;
