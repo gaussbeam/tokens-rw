@@ -31,7 +31,7 @@ Import W3C DTCG format design tokens into Figma as Variables.
 | W3C Token Type | Figma Variable Type |
 |----------------|---------------------|
 | `color` | `COLOR` |
-| `float`/`number` | `FLOAT` |
+| `number` (`float` also accepted on import) | `FLOAT` |
 | `string` | `STRING` |
 | `boolean` | `BOOLEAN` |
 

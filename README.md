@@ -23,12 +23,14 @@ Bidirectional conversion: W3C design tokens ↔ Figma Variables
 
 ## Supported Token Types
 
-| W3C Token Type   | Figma Variable Type |
-| ---------------- | ------------------- |
-| `color`          | `COLOR`             |
-| `float`/`number` | `FLOAT`             |
-| `string`         | `STRING`            |
-| `boolean`        | `BOOLEAN`           |
+| W3C Token Type | Figma Variable Type | Notes                                             |
+| -------------- | ------------------- | ------------------------------------------------- |
+| `color`        | `COLOR`             |                                                   |
+| `number`       | `FLOAT`             | Exported as `number`. Import also accepts `float` |
+| `string`       | `STRING`            |                                                   |
+| `boolean`      | `BOOLEAN`           |                                                   |
+
+`string` and `boolean` are not DTCG types; Figma type names are used.
 
 ---
 
@@ -81,7 +83,7 @@ The plugin supports both nested and flat structures, following the W3C DTCG spec
           "$type": "color",
           "$value": {
             "colorSpace": "srgb",
-            "components": [0.035, 0.459, 0.835],
+            "components": [0.0353, 0.4588, 0.8353],
             "alpha": 1
           }
         }
@@ -103,7 +105,7 @@ The plugin supports both nested and flat structures, following the W3C DTCG spec
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.035, 0.459, 0.835],
+        "components": [0.0353, 0.4588, 0.8353],
         "alpha": 1
       }
     }
@@ -162,7 +164,7 @@ The plugin validates token files during import and shows detailed errors:
 | **Warning** | Variable overwrite                                                        |
 
 ```
-⚠️ 2 fatal  5 errors  12 warnings  [Show details]
+⚠️ 2 fatal  5 errors  12 warnings
 ├─ [FATAL] EMPTY_FILE: File is empty
 │  File: empty.json
 ├─ [ERROR] UNSUPPORTED_TOKEN_TYPE: Token type "gradient" is not supported
@@ -178,7 +180,7 @@ The plugin validates token files during import and shows detailed errors:
 - **Color space**: sRGB only (OKLCH and Display P3 not supported)
 - **Modes**: Default mode only (Light/Dark modes not supported)
 - **Existing variables**: Variables with same name will be overwritten (warning shown)
-- **Token types**: color, float, string, boolean only (dimension, font-family, etc. not supported)
+- **Token types**: color, number, string, boolean only (dimension, font-family, etc. not supported)
 - **CSP restriction**: Cannot load external libraries from CDN (Figma plugin specification)
 - **Special characters in names**: Token or collection names containing `.` or `/` may create unexpected variable hierarchy in Figma. These characters are treated as path separators and are not escaped.
 
