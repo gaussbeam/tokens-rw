@@ -1,5 +1,58 @@
 # Release Notes
 
+## v0.4.0 - Output Format and UI Fixes (2026-12-30)
+
+### 💥 Breaking Changes (Export)
+
+Export output changes in two ways. Import still accepts files in the v0.3 format.
+
+- **FLOAT tokens are exported as `$type: "number"`** instead of `"float"` (#3)
+  - DTCG defines `number` but not `float`. Tools that filter tokens by `$type` dropped FLOAT tokens
+- **sRGB color values are rounded** (#4)
+  - `components`: 4 decimals. Every 8-bit value is preserved
+  - `alpha`: 2 decimals, always written (`1` when missing). Values that need more decimals are rounded (e.g. `0.125` → `0.13`), and very small values can round to `0`
+  - HEX export is unchanged
+
+```json
+// Before
+"$value": { "colorSpace": "srgb", "components": [0.8901960849761963, 0.4588235318660736, 0.8352941274642944], "alpha": 1 }
+
+// After
+"$value": { "colorSpace": "srgb", "components": [0.8902, 0.4588, 0.8353], "alpha": 1 }
+```
+
+**Type names**:
+
+- Export uses the DTCG type name when DTCG defines one (`number`), otherwise the plugin's lowercase name for the Figma type (`string` for STRING, `boolean` for BOOLEAN)
+- Import accepts both. `float` is still accepted for compatibility
+
+### 🐛 Bug Fixes
+
+- Import errors (skipped tokens, failed aliases) are now shown after import (#5)
+- File, token, and collection names are shown as text instead of HTML (#5, #10)
+- Export collection list reloads each time the Export tab opens (#5)
+- Export failures are reported to the UI instead of staying in "Exporting…" (#5)
+- Config viewer close button is placed at the top right of the modal (#5)
+- The UI pre-check accepts and rejects the same files as the importer (#6)
+  - Files exported by this plugin (`float` / `string` / `boolean`), 8-digit HEX, and groups with `$type` were rejected before import
+- Export error details are always shown; the "Show details" button did nothing (#12, #8)
+- Token-level import errors include the file name (#13, #9)
+- Importing a file with invalid JSON string content together with other files no longer fails the whole import (#13, #11)
+- Tokens whose name contains `__proto__`, `constructor`, or `prototype` as a segment (e.g. `constructor/prototype/primary`) were dropped from the export output. These segments are now handled as ordinary names in import and export (#14)
+
+### ✨ Improvements
+
+- Collections with 2 or more modes show "Only the first of N modes will be exported" (#5)
+- Removed debug logs that printed the scope config (#5)
+
+### 📦 Dependencies
+
+- TypeScript 7.1, vitest 5.1, esbuild 0.28, @figma/plugin-typings 1.143, @types/node 24 (#2)
+- `package-lock.json` is now tracked (#2)
+- Added `npm run typecheck` (#2)
+
+---
+
 ## v0.3.2 - Alias Reference Format Normalization (2026-04-22)
 
 ### 💥 Breaking Change

@@ -4,15 +4,15 @@
 
 Figma plugin for bidirectional conversion between W3C DTCG design tokens and Figma Variables.
 
-**Current Version**: v0.3.1 (Released: 2026-03-02)
-**Next Version**: v0.4 (Planning Phase)
+**Current Version**: v0.4.0 (Released: 2026-12-30)
+**Next Version**: v0.5 (Planning Phase)
 
 ## Development Guidelines
 
 - Maintain backward compatibility
 - Target test coverage >95%
 - Avoid breaking changes
-- Staged releases (v0.3: Scope configuration, v0.4: Font types)
+- Staged releases (v0.3: Scope configuration, v0.4: Output format and UI fixes, v0.5: Font types)
 
 ## Architecture
 

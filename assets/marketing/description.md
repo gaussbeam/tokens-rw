@@ -31,7 +31,7 @@ Tokens R/W enables seamless bidirectional conversion between JSON files and Figm
 ## Supported Token Types
 
 - `color` → Figma COLOR
-- `number`/`float` → Figma FLOAT
+- `number` → Figma FLOAT (`float` is also accepted on import)
 - `string` → Figma STRING
 - `boolean` → Figma BOOLEAN
 
@@ -83,7 +83,7 @@ MIT License - Free for commercial and personal use
 
 ---
 
-**Version**: 0.3.1
+**Version**: 0.4.0
 **Standards Compliance**: [Design Tokens Format Module 2025.10](https://www.designtokens.org/tr/drafts/format/) (Draft Community Group Report)
 **Network Access**: None (fully local processing)
 **Data Collection**: None

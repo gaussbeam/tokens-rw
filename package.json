@@ -1,6 +1,6 @@
 {
   "name": "tokens-rw",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Figma plugin to read/write W3C DTCG design tokens",
   "author": "gaussbeam",
   "license": "MIT",
