@@ -221,6 +221,116 @@ describe('color-converter', () => {
     });
   });
 
+  describe('convertFigmaRGBToW3C rounding', () => {
+    it('rounds components with float32 drift to 4 decimal places', () => {
+      const rgba = {
+        r: 0.8901960849761963,
+        g: 0.8901960849761963,
+        b: 0.8901960849761963,
+        a: 1
+      };
+      const result = convertFigmaRGBToW3C(rgba);
+
+      expect(result.components).toEqual([0.8902, 0.8902, 0.8902]);
+    });
+
+    it('rounds each component independently', () => {
+      // 0.123456 -> 0.1235, 0.333333 -> 0.3333, 0.666666 -> 0.6667
+      const rgba = { r: 0.123456, g: 0.333333, b: 0.666666, a: 1 };
+      const result = convertFigmaRGBToW3C(rgba);
+
+      expect(result.components).toEqual([0.1235, 0.3333, 0.6667]);
+    });
+
+    it('rounds alpha with float32 drift to 2 decimal places', () => {
+      const rgba = { r: 1, g: 1, b: 1, a: 0.20000000298023224 };
+      const result = convertFigmaRGBToW3C(rgba);
+
+      expect(result.alpha).toBe(0.2);
+    });
+
+    it('keeps alpha: 1 for opaque colors', () => {
+      const rgba = { r: 0.5, g: 0.5, b: 0.5, a: 1 };
+      const result = convertFigmaRGBToW3C(rgba);
+
+      expect(result).toHaveProperty('alpha', 1);
+    });
+
+    it('keeps 0 and 1 unchanged', () => {
+      const rgba = { r: 0, g: 1, b: 0, a: 0 };
+      const result = convertFigmaRGBToW3C(rgba);
+
+      expect(result.components).toEqual([0, 1, 0]);
+      expect(result.alpha).toBe(0);
+
+      const opaque = convertFigmaRGBToW3C({ r: 1, g: 0, b: 1, a: 1 });
+      expect(opaque.components).toEqual([1, 0, 1]);
+      expect(opaque.alpha).toBe(1);
+    });
+
+    it.each([
+      // [8-bit value, expected component]
+      [1, 0.0039],
+      [51, 0.2],
+      [64, 0.251],
+      [128, 0.502],
+      [200, 0.7843],
+      [227, 0.8902],
+      [254, 0.9961]
+    ])('rounds float32 %i/255 component to %s', (n, expected) => {
+      // Figma stores color channels as float32
+      const v = Math.fround(n / 255);
+      const result = convertFigmaRGBToW3C({ r: v, g: v, b: v, a: 1 });
+
+      expect(result.components).toEqual([expected, expected, expected]);
+    });
+
+    it('preserves every 8-bit value n through float32(n/255) -> rounded -> Math.round(v * 255)', () => {
+      const mismatches: number[] = [];
+
+      for (let n = 0; n <= 255; n++) {
+        // Figma stores color channels as float32
+        const v = Math.fround(n / 255);
+        const result = convertFigmaRGBToW3C({ r: v, g: v, b: v, a: 1 });
+
+        for (const c of result.components) {
+          if (Math.round(c * 255) !== n) {
+            mismatches.push(n);
+          }
+        }
+      }
+
+      expect(mismatches).toEqual([]);
+    });
+
+    it('defaults alpha to 1 when alpha is missing', () => {
+      const result = convertFigmaRGBToW3C({ r: 0.5, g: 0.5, b: 0.5 } as any);
+
+      expect(result).toHaveProperty('alpha', 1);
+    });
+
+    it('rounds alpha 0.125 to 0.13 (accepted 8-bit loss: 32 -> 33)', () => {
+      const rgba = { r: 1, g: 1, b: 1, a: 0.125 };
+      const result = convertFigmaRGBToW3C(rgba);
+
+      expect(result.alpha).toBe(0.13);
+    });
+
+    it('HEX output for float32 drift values', () => {
+      // 0.8901960849761963 * 255 ≈ 227 (0xe3)
+      const rgba = {
+        r: 0.8901960849761963,
+        g: 0.8901960849761963,
+        b: 0.8901960849761963,
+        a: 0.20000000298023224
+      };
+      const result = convertFigmaRGBToHex(rgba);
+
+      // 0.20000000298023224 * 255 ≈ 51 (0x33)
+      expect(result).toBe('#e3e3e333');
+    });
+  });
+
   describe('Round-trip conversion', () => {
     it('converts HEX → RGBA → HEX (opaque)', () => {
       const originalHex = '#ff8800';
